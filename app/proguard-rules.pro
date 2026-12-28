@@ -1,0 +1,5 @@
+-keepattributes *Annotation*
+-keepattributes Signature
+-keepclassmembers class kotlinx.serialization.json.** { *; }
+-keep class com.prydwen.genshin.offline.data.model.** { *; }
+-keep class com.prydwen.genshin.offline.data.local.** { *; }

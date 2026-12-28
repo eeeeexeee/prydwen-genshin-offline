@@ -1,0 +1,2326 @@
+{
+  "patchVersion": "7.3",
+  "lastUpdatedLabel": "26 Dec 2026",
+  "tierEntries": [
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "anastasya",
+      "name": "Anastasya",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": true,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "mitya",
+      "name": "Mitya",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "sandrone",
+      "name": "Sandrone",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "traveler-cryo",
+      "name": "Traveler Cryo",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "vesna",
+      "name": "Vesna",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "wriothesley",
+      "name": "Wriothesley",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "On-Field DPS",
+      "slug": "yumemizuki-mizuki",
+      "name": "Yumemizuki Mizuki",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C2",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Damage Support",
+      "slug": "anastasya",
+      "name": "Anastasya",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": true,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Damage Support",
+      "slug": "odette",
+      "name": "Odette",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Damage Support",
+      "slug": "yae-miko",
+      "name": "Yae Miko",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Pure Support / Sustain",
+      "slug": "danica",
+      "name": "Danica",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": true,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Pure Support / Sustain",
+      "slug": "sucrose",
+      "name": "Sucrose",
+      "element": "Anemo",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [
+        "flexible",
+        "CC"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0",
+      "role": "Pure Support / Sustain",
+      "slug": "vodyanitsa",
+      "name": "Vodyanitsa",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "cyno",
+      "name": "Cyno",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "flins",
+      "name": "Flins",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "mavuika",
+      "name": "Mavuika",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C0",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "nefer",
+      "name": "Nefer",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "partner (lauma)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "skirk",
+      "name": "Skirk",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C0",
+      "tags": [
+        "partner (escoffier)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "varka",
+      "name": "Varka",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "flexible"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "On-Field DPS",
+      "slug": "zibai",
+      "name": "Zibai",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "columbina",
+      "name": "Columbina",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "escoffier",
+      "name": "Escoffier",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "ineffa",
+      "name": "Ineffa",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "linnea",
+      "name": "Linnea",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "mitya",
+      "name": "Mitya",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Damage Support",
+      "slug": "traveler-cryo",
+      "name": "Traveler Cryo",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "alyosha",
+      "name": "Alyosha",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "chevreuse",
+      "name": "Chevreuse",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "faruzan",
+      "name": "Faruzan",
+      "element": "Anemo",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "iansan",
+      "name": "Iansan",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "lauma",
+      "name": "Lauma",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "mona",
+      "name": "Mona",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C2",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "nicole",
+      "name": "Nicole",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "flexible",
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "prune",
+      "name": "Prune",
+      "element": "Anemo",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T0.5",
+      "role": "Pure Support / Sustain",
+      "slug": "valeriy",
+      "name": "Valeriy",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "arlecchino",
+      "name": "Arlecchino",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C0",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "danica",
+      "name": "Danica",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": true,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "kinich",
+      "name": "Kinich",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C0",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "klee",
+      "name": "Klee",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "lohen",
+      "name": "Lohen",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "high app",
+        "flexible"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "mualani",
+      "name": "Mualani",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "On-Field DPS",
+      "slug": "varesa",
+      "name": "Varesa",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Damage Support",
+      "slug": "durin",
+      "name": "Durin",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "flexible"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Damage Support",
+      "slug": "fischl",
+      "name": "Fischl",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Damage Support",
+      "slug": "furina",
+      "name": "Furina",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "bennett",
+      "name": "Bennett",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "citlali",
+      "name": "Citlali",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "diona",
+      "name": "Diona",
+      "element": "Cryo",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "illuga",
+      "name": "Illuga",
+      "element": "Geo",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "qiqi",
+      "name": "Qiqi",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C2",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1",
+      "role": "Pure Support / Sustain",
+      "slug": "xilonen",
+      "name": "Xilonen",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C0",
+      "tags": [
+        "flexible"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "chasca",
+      "name": "Chasca",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C0",
+      "tags": [
+        "flexible"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "clorinde",
+      "name": "Clorinde",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "columbina",
+      "name": "Columbina",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Unknown",
+      "constellation": "C0",
+      "tags": [
+        "partner (lauma)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "gaming",
+      "name": "Gaming",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Claymore",
+      "constellation": "C6",
+      "tags": [
+        "expert (-2)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "hu-tao",
+      "name": "Hu Tao",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C1",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "lyney",
+      "name": "Lyney",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "navia",
+      "name": "Navia",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "neuvillette",
+      "name": "Neuvillette",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C0",
+      "tags": [
+        "flexible",
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "On-Field DPS",
+      "slug": "venti",
+      "name": "Venti",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C0",
+      "tags": [
+        "CC"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Damage Support",
+      "slug": "emilie",
+      "name": "Emilie",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Damage Support",
+      "slug": "mavuika",
+      "name": "Mavuika",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Damage Support",
+      "slug": "ororon",
+      "name": "Ororon",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "aino",
+      "name": "Aino",
+      "element": "Hydro",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "kaedehara-kazuha",
+      "name": "Kaedehara Kazuha",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C0",
+      "tags": [
+        "flexible",
+        "CC"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "nahida",
+      "name": "Nahida",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C0",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "nilou",
+      "name": "Nilou",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "shenhe",
+      "name": "Shenhe",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "traveler-pyro",
+      "name": "Traveler Pyro",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T1.5",
+      "role": "Pure Support / Sustain",
+      "slug": "zhongli",
+      "name": "Zhongli",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C0",
+      "tags": [
+        "flexible",
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "arataki-itto",
+      "name": "Arataki Itto",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "ifa",
+      "name": "Ifa",
+      "element": "Anemo",
+      "rarity": 4,
+      "weapon": "Unknown",
+      "constellation": "C6",
+      "tags": [
+        "driver"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "kamisato-ayaka",
+      "name": "Kamisato Ayaka",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [
+        "partner (escoffier)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "noelle",
+      "name": "Noelle",
+      "element": "Geo",
+      "rarity": 4,
+      "weapon": "Claymore",
+      "constellation": "C6",
+      "tags": [
+        "driver"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "raiden-shogun",
+      "name": "Raiden Shogun",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "razor",
+      "name": "Razor",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Claymore",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "wanderer",
+      "name": "Wanderer",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "On-Field DPS",
+      "slug": "xiao",
+      "name": "Xiao",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Polearm",
+      "constellation": "C1",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Damage Support",
+      "slug": "albedo",
+      "name": "Albedo",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Damage Support",
+      "slug": "chiori",
+      "name": "Chiori",
+      "element": "Geo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Damage Support",
+      "slug": "xiangling",
+      "name": "Xiangling",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Damage Support",
+      "slug": "xingqiu",
+      "name": "Xingqiu",
+      "element": "Hydro",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Damage Support",
+      "slug": "yelan",
+      "name": "Yelan",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Pure Support / Sustain",
+      "slug": "charlotte",
+      "name": "Charlotte",
+      "element": "Cryo",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Pure Support / Sustain",
+      "slug": "kujou-sara",
+      "name": "Kujou Sara",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Pure Support / Sustain",
+      "slug": "kuki-shinobu",
+      "name": "Kuki Shinobu",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Pure Support / Sustain",
+      "slug": "lan-yan",
+      "name": "Lan Yan",
+      "element": "Anemo",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T2",
+      "role": "Pure Support / Sustain",
+      "slug": "xianyun",
+      "name": "Xianyun",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "alhaitham",
+      "name": "Alhaitham",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "diluc",
+      "name": "Diluc",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C2",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "ganyu",
+      "name": "Ganyu",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "ningguang",
+      "name": "Ningguang",
+      "element": "Geo",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "sethos",
+      "name": "Sethos",
+      "element": "Electro",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [
+        "expert (-1)"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "yanfei",
+      "name": "Yanfei",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "On-Field DPS",
+      "slug": "yoimiya",
+      "name": "Yoimiya",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Damage Support",
+      "slug": "kaeya",
+      "name": "Kaeya",
+      "element": "Cryo",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Damage Support",
+      "slug": "rosaria",
+      "name": "Rosaria",
+      "element": "Cryo",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Damage Support",
+      "slug": "sangonomiya-kokomi",
+      "name": "Sangonomiya Kokomi",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [
+        "reaction"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Pure Support / Sustain",
+      "slug": "baizhu",
+      "name": "Baizhu",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Catalyst",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Pure Support / Sustain",
+      "slug": "jean",
+      "name": "Jean",
+      "element": "Anemo",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C2",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Pure Support / Sustain",
+      "slug": "layla",
+      "name": "Layla",
+      "element": "Cryo",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T3",
+      "role": "Pure Support / Sustain",
+      "slug": "sigewinne",
+      "name": "Sigewinne",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C1",
+      "tags": [
+        "comfort"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "dehya",
+      "name": "Dehya",
+      "element": "Pyro",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C2",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "eula",
+      "name": "Eula",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Claymore",
+      "constellation": "C1",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "kamisato-ayato",
+      "name": "Kamisato Ayato",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C1",
+      "tags": [
+        "driver"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "keqing",
+      "name": "Keqing",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C2",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "tartaglia",
+      "name": "Tartaglia",
+      "element": "Hydro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C1",
+      "tags": [
+        "driver",
+        "high app"
+      ],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "On-Field DPS",
+      "slug": "tighnari",
+      "name": "Tighnari",
+      "element": "Dendro",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C2",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "Pure Support / Sustain",
+      "slug": "barbara",
+      "name": "Barbara",
+      "element": "Hydro",
+      "rarity": 4,
+      "weapon": "Catalyst",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "Pure Support / Sustain",
+      "slug": "kirara",
+      "name": "Kirara",
+      "element": "Dendro",
+      "rarity": 4,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "Pure Support / Sustain",
+      "slug": "thoma",
+      "name": "Thoma",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T4",
+      "role": "Pure Support / Sustain",
+      "slug": "yaoyao",
+      "name": "Yaoyao",
+      "element": "Dendro",
+      "rarity": 4,
+      "weapon": "Polearm",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T5",
+      "role": "On-Field DPS",
+      "slug": "aloy",
+      "name": "Aloy",
+      "element": "Cryo",
+      "rarity": 5,
+      "weapon": "Bow",
+      "constellation": "C0",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T5",
+      "role": "On-Field DPS",
+      "slug": "amber",
+      "name": "Amber",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Bow",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T5",
+      "role": "On-Field DPS",
+      "slug": "xinyan",
+      "name": "Xinyan",
+      "element": "Pyro",
+      "rarity": 4,
+      "weapon": "Claymore",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    },
+    {
+      "mode": "overall",
+      "tier": "T5",
+      "role": "Pure Support / Sustain",
+      "slug": "traveler-electro",
+      "name": "Traveler Electro",
+      "element": "Electro",
+      "rarity": 5,
+      "weapon": "Sword",
+      "constellation": "C6",
+      "tags": [],
+      "isNew": false,
+      "imageUrl": ""
+    }
+  ],
+  "characters": [
+    {
+      "slug": "mavuika",
+      "name": "Mavuika",
+      "title": "Night-Igniting Flame",
+      "element": "Pyro",
+      "weapon": "Claymore",
+      "rarity": 5,
+      "constellationName": "Sol Invictus",
+      "birthday": "08-28",
+      "organization": "Huitztlan",
+      "releaseDate": "2024-12-31",
+      "lastUpdatedText": "December 28, 2026 (snapshot)",
+      "imageUrl": "",
+      "profile": {
+        "intro": "Mavuika is a 5-star Pyro Claymore DPS whose Burst opens with a big hit and powers up her Flamestrider attacks. She can also stay off-field and apply Pyro with her Skill. She wants another Natlan character to build Fighting Spirit reliably, and missing Melt or Vaporize on her biggest hits can cost her a lot of damage.",
+        "loreQuote": "The leader of Natlan who inherited the Ancient Name of \"Kiongozi.\" She made a vow to illuminate the future of the nation of war with the Sacred Flame.",
+        "baseStats": [
+          {
+            "label": "Base HP",
+            "value": "12,552",
+            "ratio": 0.78
+          },
+          {
+            "label": "Base ATK",
+            "value": "359",
+            "ratio": 0.9
+          },
+          {
+            "label": "Base DEF",
+            "value": "792",
+            "ratio": 0.79
+          },
+          {
+            "label": "CRIT DMG",
+            "value": "+38.4%",
+            "ratio": 0.85
+          }
+        ],
+        "ascensionMaterials": [
+          {
+            "name": "Mora",
+            "amount": "420,000",
+            "note": ""
+          },
+          {
+            "name": "Agnidus Agate Sliver",
+            "amount": "1",
+            "note": ""
+          },
+          {
+            "name": "Agnidus Agate Fragment",
+            "amount": "9",
+            "note": ""
+          },
+          {
+            "name": "Agnidus Agate Chunk",
+            "amount": "9",
+            "note": ""
+          },
+          {
+            "name": "Agnidus Agate Gemstone",
+            "amount": "6",
+            "note": ""
+          },
+          {
+            "name": "Gold-Inscribed Secret Source Core",
+            "amount": "46",
+            "note": "Boss drop"
+          },
+          {
+            "name": "Withering Purpurbloom",
+            "amount": "168",
+            "note": "Natlan specialty"
+          },
+          {
+            "name": "Sentry's / Metal / Golden Whistle",
+            "amount": "18 / 30 / 36",
+            "note": "Enemy drop"
+          }
+        ],
+        "talentMaterials": [
+          {
+            "name": "Mora",
+            "amount": "1,652,500",
+            "note": "Per talent 1 \u2192 10"
+          },
+          {
+            "name": "Contention Books",
+            "amount": "3 / 21 / 38",
+            "note": "Teachings / Guide / Phil."
+          },
+          {
+            "name": "Whistles",
+            "amount": "6 / 22 / 31",
+            "note": "Wooden / Metal / Golden"
+          },
+          {
+            "name": "Eroded Horn",
+            "amount": "6",
+            "note": "Weekly boss"
+          },
+          {
+            "name": "Crown of Insight",
+            "amount": "1",
+            "note": "Event reward"
+          }
+        ],
+        "skills": [
+          {
+            "category": "Normal Attack",
+            "name": "Flames Weave Life",
+            "description": "Performs up to 4 consecutive claymore strikes. Charged Attack performs Severing Splendor.",
+            "multipliers": [
+              {
+                "label": "1-Hit DMG",
+                "value": "158.2%",
+                "ratio": 0.4
+              },
+              {
+                "label": "4-Hit DMG",
+                "value": "229.7%",
+                "ratio": 0.6
+              },
+              {
+                "label": "Charged Attack DMG",
+                "value": "383%",
+                "ratio": 0.9
+              }
+            ]
+          },
+          {
+            "category": "Elemental Skill",
+            "name": "The Named Moment",
+            "description": "Tap summons the Ring of Searing Radiance for off-field Nightsoul Pyro hits every 2s. Hold mounts the Flamestrider for fast Pyro-infused Normal, Charged, and Sprint attacks.",
+            "multipliers": [
+              {
+                "label": "Skill DMG",
+                "value": "133.9%",
+                "ratio": 0.4
+              },
+              {
+                "label": "Ring DMG (2.0s)",
+                "value": "230.4%",
+                "ratio": 0.72
+              },
+              {
+                "label": "CA Cyclic / Final",
+                "value": "195.5% / 272.0%",
+                "ratio": 0.85
+              },
+              {
+                "label": "Nightsoul Limit / CD",
+                "value": "80 / 15.0s",
+                "ratio": 0.65
+              }
+            ]
+          },
+          {
+            "category": "Elemental Burst",
+            "name": "Hour of Burning Skies",
+            "description": "Uses Fighting Spirit (100 min, 200 max) instead of Energy. Unleashes Sunfell Slice AoE Pyro nuke and enters Crucible of Death and Life for 7.0s, boosting Flamestrider damage.",
+            "multipliers": [
+              {
+                "label": "Skill DMG",
+                "value": "800.6%",
+                "ratio": 1.0
+              },
+              {
+                "label": "Sunfell Bonus / FS",
+                "value": "2.9% ATK",
+                "ratio": 0.9
+              },
+              {
+                "label": "CA Bonus / FS",
+                "value": "1.02% ATK",
+                "ratio": 0.75
+              },
+              {
+                "label": "CD / Duration",
+                "value": "18.0s / 7.0s",
+                "ratio": 0.7
+              }
+            ]
+          }
+        ],
+        "passives": [
+          {
+            "category": "Passive",
+            "name": "Gift of Flaming Flowers",
+            "description": "When a nearby party member triggers a Nightsoul Burst, Mavuika's ATK increases by 30% for 10s.",
+            "multipliers": []
+          },
+          {
+            "category": "Passive",
+            "name": "\"Kiongozi\"",
+            "description": "After casting Burst, each Fighting Spirit point grants 0.2% DMG Bonus (up to 40%), decaying over 20s.",
+            "multipliers": []
+          }
+        ],
+        "constellations": [
+          {
+            "level": "C1",
+            "name": "The Night-Lord's Explication",
+            "description": "Max Nightsoul points increased to 120; Fighting Spirit gained 25% more efficiently; +40% ATK for 8s after gaining Fighting Spirit."
+          },
+          {
+            "level": "C2",
+            "name": "The Ashen Price",
+            "description": "Base ATK +200 during Nightsoul's Blessing. Ring reduces enemy DEF by 20%. Flamestrider N/CA/Burst deal +60%/90%/120% ATK extra DMG."
+          },
+          {
+            "level": "C3",
+            "name": "The Burning Sun",
+            "description": "Increases Hour of Burning Skies level by 3."
+          },
+          {
+            "level": "C4",
+            "name": "The Leader's Resolve",
+            "description": "Kiongozi DMG Bonus no longer decays and gains an additional 10% DMG Bonus."
+          },
+          {
+            "level": "C5",
+            "name": "The Meaning of Truth",
+            "description": "Increases The Named Moment level by 3."
+          },
+          {
+            "level": "C6",
+            "name": "\"Humanity's Name\" Unfettered",
+            "description": "Adds Flamestrider crashes on Ring hits, Scorching Ring DEF shred + 500% ATK AoE hits on bike, and enhanced exploration refill."
+          }
+        ]
+      },
+      "review": {
+        "pros": [
+          "High damage ceiling while still having a reasonable floor.",
+          "Versatile \u2014 fantastic on-field DPS and strong off-field Pyro support.",
+          "Great vertical investment across constellations and signature weapon."
+        ],
+        "cons": [
+          "Mistakes are punishing on Melt and Vape teams due to reaction aura disruption.",
+          "Relies on another Natlan teammate for consistent Fighting Spirit generation."
+        ],
+        "kitSummary": "Mavuika revolves around Nightsoul points and Fighting Spirit instead of Energy. Casting her Tap Skill enables off-field Pyro every 2s, while Hold Skill mounts her Flamestrider for high-damage Charged Attack combos. Casting Burst consumes Fighting Spirit to unleash a massive nuke and enter Crucible of Death and Life for 7s.",
+        "mechanicsNotes": [
+          "Skill initial cast, Burst, and Searing Radiance have no ICD \u2014 applying Pyro on every hit.",
+          "Flamestrider attacks share a 2.5s / 3-hit ICD, enabling consistent Melt setups via FDC cancels."
+        ],
+        "gameplayLoop": [
+          "Open with Elemental Skill to start Nightsoul point consumption.",
+          "Set up ally buffs and Cryo/Hydro off-field application.",
+          "Cast Burst on Mavuika when Fighting Spirit is high (ideally near 200).",
+          "Execute your team-appropriate Melt, Vape, or Overload combo during the 7s window."
+        ],
+        "combos": [
+          {
+            "title": "Easy Standard Melt",
+            "notation": "Q CccC J CcccF",
+            "notes": "Beginner-friendly Melt combo. Wait briefly after Burst hit for Cryo aura to reapply."
+          },
+          {
+            "title": "Advanced Solo Cryo Melt",
+            "notation": "Q CccF dcF dcF dcF",
+            "notes": "Used with Cryo off-fielders applying every 2s (Citlali, Escoffier, Rosaria, Qiqi)."
+          },
+          {
+            "title": "Overload Hybrid",
+            "notation": "Q CDC (tap) CDCDCCF DCDCCF DCDCC",
+            "notes": "Shifts damage inside Burst's buff window while staying more forgiving than frame-perfect CDC."
+          },
+          {
+            "title": "Advanced Vape",
+            "notation": "Q 6(CDN1)",
+            "notes": "Consistent reactions with strong Hydro application or infinite Cryo aura bosses."
+          }
+        ]
+      },
+      "build": {
+        "weaponSummary": "A Thousand Blazing Suns is her undisputed best weapon. Verdict, Redhorn Stonethresher, and Beacon of the Reed Sea are strong alternatives; Serpent Spine R5 excels when stacks are maintained; Tidal Shadow R5 is a solid F2P craftable.",
+        "weapons": [
+          {
+            "name": "A Thousand Blazing Suns",
+            "refinement": "R1",
+            "teamPercent": "121.60%",
+            "soloPercent": "122.30%",
+            "context": "Melt",
+            "notes": "Signature weapon"
+          },
+          {
+            "name": "Serpent Spine",
+            "refinement": "R5",
+            "teamPercent": "106.30%",
+            "soloPercent": "106.60%",
+            "context": "Melt",
+            "notes": "Max stacks assumed"
+          },
+          {
+            "name": "Verdict",
+            "refinement": "R1",
+            "teamPercent": "103.80%",
+            "soloPercent": "103.90%",
+            "context": "Melt",
+            "notes": "Strong 5\u2605 option"
+          },
+          {
+            "name": "Beacon of the Reed Sea",
+            "refinement": "R1",
+            "teamPercent": "103.10%",
+            "soloPercent": "103.25%",
+            "context": "Melt",
+            "notes": "Consistent passive"
+          },
+          {
+            "name": "Serpent Spine",
+            "refinement": "R1",
+            "teamPercent": "100.00%",
+            "soloPercent": "100.00%",
+            "context": "Melt",
+            "notes": "Baseline reference"
+          },
+          {
+            "name": "The Unforged",
+            "refinement": "R1",
+            "teamPercent": "96.90%",
+            "soloPercent": "96.80%",
+            "context": "Melt",
+            "notes": "Needs shielder"
+          },
+          {
+            "name": "Tidal Shadow",
+            "refinement": "R5",
+            "teamPercent": "94.50%",
+            "soloPercent": "94.30%",
+            "context": "Melt",
+            "notes": "Solid F2P option"
+          }
+        ],
+        "artifacts": [
+          {
+            "name": "Obsidian Codex",
+            "pieces": "4pc",
+            "notes": "Best in slot for on-field Mavuika (+40% CRIT Rate with Nightsoul consumption)."
+          },
+          {
+            "name": "Scroll of the Hero of Cinder City",
+            "pieces": "4pc",
+            "notes": "Strong supportive option when played primarily off-field."
+          }
+        ],
+        "mainStats": [
+          {
+            "label": "Sands",
+            "value": "EM (Melt/Vape) or ATK%",
+            "ratio": 0.9
+          },
+          {
+            "label": "Goblet",
+            "value": "Pyro DMG Bonus",
+            "ratio": 1.0
+          },
+          {
+            "label": "Circlet",
+            "value": "CRIT DMG / CRIT Rate",
+            "ratio": 0.95
+          }
+        ],
+        "substats": [
+          "CRIT DMG / CRIT Rate",
+          "Elemental Mastery (for Melt/Vape)",
+          "ATK%"
+        ],
+        "talentPriority": [
+          "Elemental Burst (Q)",
+          "Elemental Skill (E)",
+          "Normal Attack (optional)"
+        ]
+      },
+      "statistics": {
+        "overallTier": "T0.5",
+        "stygianTier": "Sync required",
+        "roleSummary": "T0.5 On-Field DPS (expert -1) \u2022 T1.5 Damage Support",
+        "statBars": [
+          {
+            "label": "Base ATK (Lv.90)",
+            "value": "359",
+            "ratio": 0.92
+          },
+          {
+            "label": "Base HP (Lv.90)",
+            "value": "12,552",
+            "ratio": 0.78
+          },
+          {
+            "label": "Base DEF (Lv.90)",
+            "value": "792",
+            "ratio": 0.79
+          },
+          {
+            "label": "Signature Gain vs R1 Spine",
+            "value": "+21.6%",
+            "ratio": 0.88
+          }
+        ],
+        "endgameNotes": [
+          "Placed in T0.5 On-Field DPS on Prydwen v7.3 Overall list with the expert (-1) tag due to combo execution rewards.",
+          "Also ranked T1.5 as a flexible off-field Damage Support via Tap Skill + Burst buff.",
+          "Sync the Stygian Onslaught tab live to fetch current boss-specific rankings."
+        ],
+        "benchmarkTargets": [
+          {
+            "label": "Fighting Spirit Target",
+            "value": "150\u2013200 / burst",
+            "ratio": 0.95
+          },
+          {
+            "label": "CRIT Rate (with Codex)",
+            "value": "55\u201360% pre-buff",
+            "ratio": 0.85
+          },
+          {
+            "label": "Energy Recharge",
+            "value": "0% (no Energy)",
+            "ratio": 0.15
+          }
+        ]
+      },
+      "teams": {
+        "overview": "Mavuika thrives in Melt, Overload, and Vaporize compositions paired with teammates that supply Nightsoul consumption and reliable off-field aura application.",
+        "teams": [
+          {
+            "title": "Solo Cryo Melt",
+            "archetype": "Melt",
+            "description": "Classic high-ceiling Melt core leveraging Citlali's Cryo app and Fighting Spirit generation alongside Bennett's ATK buff.",
+            "members": [
+              {
+                "name": "Mavuika",
+                "slug": "mavuika",
+                "element": "Pyro",
+                "role": "On-Field DPS"
+              },
+              {
+                "name": "Citlali",
+                "slug": "citlali",
+                "element": "Cryo",
+                "role": "Cryo / Shield"
+              },
+              {
+                "name": "Bennett",
+                "slug": "bennett",
+                "element": "Pyro",
+                "role": "Buffer / Healer"
+              },
+              {
+                "name": "Sucrose",
+                "slug": "sucrose",
+                "element": "Anemo",
+                "role": "VV / EM Buffer"
+              }
+            ]
+          },
+          {
+            "title": "Double Cryo Melt",
+            "archetype": "Melt",
+            "description": "Alternating Cryo application from Citlali and Escoffier allows repeated Melts on Mavuika's strongest Charged Attacks.",
+            "members": [
+              {
+                "name": "Mavuika",
+                "slug": "mavuika",
+                "element": "Pyro",
+                "role": "On-Field DPS"
+              },
+              {
+                "name": "Citlali",
+                "slug": "citlali",
+                "element": "Cryo",
+                "role": "Cryo / Shield"
+              },
+              {
+                "name": "Escoffier",
+                "slug": "escoffier",
+                "element": "Cryo",
+                "role": "Off-Field Cryo"
+              },
+              {
+                "name": "Xilonen",
+                "slug": "xilonen",
+                "element": "Geo",
+                "role": "RES Shred / FS"
+              }
+            ]
+          },
+          {
+            "title": "Chevreuse Overload",
+            "archetype": "Overload",
+            "description": "Forgiving and explosive Overload core using Iansan and Ororon for rapid Fighting Spirit charging.",
+            "members": [
+              {
+                "name": "Mavuika",
+                "slug": "mavuika",
+                "element": "Pyro",
+                "role": "On-Field DPS"
+              },
+              {
+                "name": "Chevreuse",
+                "slug": "chevreuse",
+                "element": "Pyro",
+                "role": "RES Shred / Buff"
+              },
+              {
+                "name": "Iansan",
+                "slug": "iansan",
+                "element": "Electro",
+                "role": "ATK Buffer / FS"
+              },
+              {
+                "name": "Ororon",
+                "slug": "ororon",
+                "element": "Electro",
+                "role": "Off-Field Electro"
+              }
+            ]
+          },
+          {
+            "title": "Mona Vaporize Hex",
+            "archetype": "Vaporize",
+            "description": "High buff volume using Mona and Sucrose's absorbed Hydro Burst to Vape Mavuika's Flamestrider combos.",
+            "members": [
+              {
+                "name": "Mavuika",
+                "slug": "mavuika",
+                "element": "Pyro",
+                "role": "On-Field DPS"
+              },
+              {
+                "name": "Mona",
+                "slug": "mona",
+                "element": "Hydro",
+                "role": "Hydro / Buffer"
+              },
+              {
+                "name": "Iansan",
+                "slug": "iansan",
+                "element": "Electro",
+                "role": "Buffer / FS"
+              },
+              {
+                "name": "Sucrose",
+                "slug": "sucrose",
+                "element": "Anemo",
+                "role": "EM / Burst App"
+              }
+            ]
+          }
+        ],
+        "synergies": [
+          {
+            "name": "Citlali",
+            "slug": "citlali",
+            "element": "Cryo",
+            "note": "Premier Melt partner; supplies both Cryo application and Nightsoul points."
+          },
+          {
+            "name": "Xilonen",
+            "slug": "xilonen",
+            "element": "Geo",
+            "note": "Fast Fighting Spirit charging plus universal Elemental RES shred."
+          },
+          {
+            "name": "Iansan",
+            "slug": "iansan",
+            "element": "Electro",
+            "note": "Top Nightsoul ATK buffer for Overload and Hex Vape setups."
+          },
+          {
+            "name": "Bennett",
+            "slug": "bennett",
+            "element": "Pyro",
+            "note": "Massive flat ATK buff and Pyro resonance."
+          },
+          {
+            "name": "Sucrose",
+            "slug": "sucrose",
+            "element": "Anemo",
+            "note": "VV shred, EM sharing, and Cryo/Hydro Burst absorption."
+          },
+          {
+            "name": "Chevreuse",
+            "slug": "chevreuse",
+            "element": "Pyro",
+            "note": "Core enabler for Mavuika Overload teams."
+          },
+          {
+            "name": "Escoffier",
+            "slug": "escoffier",
+            "element": "Cryo",
+            "note": "Consistent Cryo off-field hits every 2s for Melt."
+          },
+          {
+            "name": "Ororon",
+            "slug": "ororon",
+            "element": "Electro",
+            "note": "Off-field Electro and Nightsoul support in Overload."
+          }
+        ]
+      },
+      "fetchedAt": 0,
+      "isBundledSnapshot": true
+    }
+  ]
+}

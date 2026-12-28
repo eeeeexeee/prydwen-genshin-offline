@@ -1,0 +1,305 @@
+package com.prydwen.genshin.offline.data.repository
+
+import android.content.Context
+import com.prydwen.genshin.offline.data.local.CharacterDetailEntity
+import com.prydwen.genshin.offline.data.local.PrydwenDao
+import com.prydwen.genshin.offline.data.local.SyncMetaEntity
+import com.prydwen.genshin.offline.data.local.TierListEntryEntity
+import com.prydwen.genshin.offline.data.model.BuildData
+import com.prydwen.genshin.offline.data.model.CharacterDetail
+import com.prydwen.genshin.offline.data.model.ProfileData
+import com.prydwen.genshin.offline.data.model.ReviewData
+import com.prydwen.genshin.offline.data.model.SeedData
+import com.prydwen.genshin.offline.data.model.StatisticsData
+import com.prydwen.genshin.offline.data.model.TeamsData
+import com.prydwen.genshin.offline.data.model.TierEntry
+import com.prydwen.genshin.offline.data.model.TierListMode
+import com.prydwen.genshin.offline.data.remote.FetchResult
+import com.prydwen.genshin.offline.data.remote.PrydwenHtmlParser
+import com.prydwen.genshin.offline.data.remote.PrydwenNetworkClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+sealed class SyncOutcome {
+    data class Success(val message: String, val updatedCount: Int) : SyncOutcome()
+    data class VerificationRequired(val url: String, val message: String) : SyncOutcome()
+    data class Failure(val message: String) : SyncOutcome()
+}
+
+class PrydwenRepository(
+    private val context: Context,
+    private val dao: PrydwenDao,
+    private val networkClient: PrydwenNetworkClient
+) {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
+        if (dao.countTierEntries() > 0) return@withContext
+        val seedText = runCatching {
+            context.assets.open("seed_data.json").bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return@withContext
+
+        val seed = runCatching { json.decodeFromString<SeedData>(seedText) }.getOrNull()
+            ?: return@withContext
+
+        val now = System.currentTimeMillis()
+        dao.insertTierEntries(seed.tierEntries.map { it.toEntity(now) })
+        dao.upsertCharacters(seed.characters.map { it.toEntity() })
+        dao.upsertSyncMeta(
+            SyncMetaEntity(
+                key = metaKey(TierListMode.OVERALL),
+                lastUpdatedMillis = now,
+                displayDate = "${seed.lastUpdatedLabel} (snapshot)",
+                patchVersion = seed.patchVersion,
+                isBundledSnapshot = true,
+                lastError = null
+            )
+        )
+        dao.upsertSyncMeta(
+            SyncMetaEntity(
+                key = metaKey(TierListMode.STYGIAN_ONSLAUGHT),
+                lastUpdatedMillis = 0L,
+                displayDate = "Not synced yet",
+                patchVersion = seed.patchVersion,
+                isBundledSnapshot = true,
+                lastError = null
+            )
+        )
+    }
+
+    fun observeTierList(mode: TierListMode): Flow<List<TierEntry>> {
+        return dao.observeTierList(mode.id).map { list -> list.map { it.toDomain() } }
+    }
+
+    fun observeSyncMeta(mode: TierListMode): Flow<SyncMetaEntity?> {
+        return dao.observeSyncMeta(metaKey(mode))
+    }
+
+    fun observeCharacter(slug: String): Flow<CharacterDetail?> {
+        return dao.observeCharacter(slug).map { it?.toDomain() }
+    }
+
+    suspend fun getOrCreateStubCharacter(slug: String): CharacterDetail = withContext(Dispatchers.IO) {
+        dao.getCharacter(slug)?.toDomain()?.let { return@withContext it }
+
+        val entries = dao.getTierEntriesForSlug(slug)
+        val first = entries.firstOrNull()
+        val overallTier = entries.firstOrNull { it.mode == TierListMode.OVERALL.id }?.tier ?: "—"
+        val stygianTier = entries.firstOrNull { it.mode == TierListMode.STYGIAN_ONSLAUGHT.id }?.tier ?: "—"
+        val displayName = first?.name
+            ?: slug.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+
+        CharacterDetail(
+            slug = slug,
+            name = displayName,
+            element = first?.element ?: "Unknown",
+            weapon = first?.weapon ?: "Unknown",
+            rarity = first?.rarity ?: 5,
+            imageUrl = first?.imageUrl.orEmpty(),
+            profile = ProfileData(
+                intro = "Detailed guide data for $displayName has not been synced yet. Tap the Sync button or open the page in Browser View to save all 5 tabs offline."
+            ),
+            statistics = StatisticsData(
+                overallTier = overallTier,
+                stygianTier = stygianTier,
+                roleSummary = entries.joinToString(" • ") { "${it.role} (${it.tier})" }
+            ),
+            isBundledSnapshot = true
+        )
+    }
+
+    suspend fun syncTierList(mode: TierListMode): SyncOutcome = withContext(Dispatchers.IO) {
+        when (val result = networkClient.fetchPage(PrydwenNetworkClient.TIER_LIST_URL)) {
+            is FetchResult.VerificationRequired -> {
+                saveError(mode, result.reason)
+                SyncOutcome.VerificationRequired(result.url, result.reason)
+            }
+            is FetchResult.Error -> {
+                saveError(mode, result.message)
+                SyncOutcome.Failure(result.message)
+            }
+            is FetchResult.Success -> {
+                importTierListHtml(result.html, mode)
+            }
+        }
+    }
+
+    suspend fun importTierListHtml(html: String, targetMode: TierListMode): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val parsed = PrydwenHtmlParser.parseTierListHtml(html, targetMode)
+            if (parsed.entries.isEmpty()) {
+                val msg = "No tier list entries detected in the page HTML. Make sure the tier list finished loading before saving."
+                saveError(targetMode, msg)
+                return@withContext SyncOutcome.Failure(msg)
+            }
+
+            val detectedMode = if (parsed.entries.first().mode == TierListMode.STYGIAN_ONSLAUGHT.id) {
+                TierListMode.STYGIAN_ONSLAUGHT
+            } else {
+                TierListMode.OVERALL
+            }
+
+            val now = System.currentTimeMillis()
+            dao.clearMode(detectedMode.id)
+            dao.insertTierEntries(parsed.entries.map { it.toEntity(now) })
+            val displayDate = parsed.lastUpdatedLabel.ifBlank { formatTimestamp(now) }
+            dao.upsertSyncMeta(
+                SyncMetaEntity(
+                    key = metaKey(detectedMode),
+                    lastUpdatedMillis = now,
+                    displayDate = displayDate,
+                    patchVersion = parsed.patchVersion,
+                    isBundledSnapshot = false,
+                    lastError = null
+                )
+            )
+            SyncOutcome.Success(
+                message = "Saved ${parsed.entries.size} ${detectedMode.label} entries offline.",
+                updatedCount = parsed.entries.size
+            )
+        }
+
+    suspend fun syncCharacter(slug: String): SyncOutcome = withContext(Dispatchers.IO) {
+        val url = PrydwenNetworkClient.characterUrl(slug)
+        when (val result = networkClient.fetchPage(url)) {
+            is FetchResult.VerificationRequired -> {
+                SyncOutcome.VerificationRequired(result.url, result.reason)
+            }
+            is FetchResult.Error -> {
+                SyncOutcome.Failure(result.message)
+            }
+            is FetchResult.Success -> {
+                importCharacterHtml(slug, result.html)
+            }
+        }
+    }
+
+    suspend fun importCharacterHtml(slug: String, html: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val existing = dao.getCharacter(slug)?.toDomain()
+            val parsed = PrydwenHtmlParser.parseCharacterHtml(slug, html, existing)
+            val entries = dao.getTierEntriesForSlug(slug)
+            val enriched = parsed.copy(
+                statistics = parsed.statistics.copy(
+                    overallTier = entries.firstOrNull { it.mode == TierListMode.OVERALL.id }?.tier
+                        ?: parsed.statistics.overallTier,
+                    stygianTier = entries.firstOrNull { it.mode == TierListMode.STYGIAN_ONSLAUGHT.id }?.tier
+                        ?: parsed.statistics.stygianTier
+                )
+            )
+            dao.upsertCharacter(enriched.toEntity())
+            SyncOutcome.Success(
+                message = "Cached ${enriched.name} offline.",
+                updatedCount = 1
+            )
+        }
+
+    private suspend fun saveError(mode: TierListMode, error: String) {
+        val prev = dao.getSyncMeta(metaKey(mode))
+        dao.upsertSyncMeta(
+            SyncMetaEntity(
+                key = metaKey(mode),
+                lastUpdatedMillis = prev?.lastUpdatedMillis ?: 0L,
+                displayDate = prev?.displayDate ?: "Not synced yet",
+                patchVersion = prev?.patchVersion ?: "7.3",
+                isBundledSnapshot = prev?.isBundledSnapshot ?: true,
+                lastError = error
+            )
+        )
+    }
+
+    private fun metaKey(mode: TierListMode): String = "tier_list_${mode.id}"
+
+    private fun TierEntry.toEntity(now: Long): TierListEntryEntity = TierListEntryEntity(
+        mode = mode,
+        tier = tier,
+        role = role,
+        slug = slug,
+        name = name,
+        element = element,
+        rarity = rarity,
+        weapon = weapon,
+        constellation = constellation,
+        tagsCsv = tags.joinToString(","),
+        isNew = isNew,
+        imageUrl = imageUrl,
+        updatedAt = now
+    )
+
+    private fun TierListEntryEntity.toDomain(): TierEntry = TierEntry(
+        mode = mode,
+        tier = tier,
+        role = role,
+        slug = slug,
+        name = name,
+        element = element,
+        rarity = rarity,
+        weapon = weapon,
+        constellation = constellation,
+        tags = tagsCsv.split(",").map { it.trim() }.filter { it.isNotBlank() },
+        isNew = isNew,
+        imageUrl = imageUrl
+    )
+
+    private fun CharacterDetail.toEntity(): CharacterDetailEntity = CharacterDetailEntity(
+        slug = slug,
+        name = name,
+        title = title,
+        element = element,
+        weapon = weapon,
+        rarity = rarity,
+        constellationName = constellationName,
+        birthday = birthday,
+        organization = organization,
+        releaseDate = releaseDate,
+        lastUpdatedText = lastUpdatedText,
+        imageUrl = imageUrl,
+        profileJson = json.encodeToString(profile),
+        reviewJson = json.encodeToString(review),
+        buildJson = json.encodeToString(build),
+        statisticsJson = json.encodeToString(statistics),
+        teamsJson = json.encodeToString(teams),
+        fetchedAt = fetchedAt,
+        isBundledSnapshot = isBundledSnapshot
+    )
+
+    private fun CharacterDetailEntity.toDomain(): CharacterDetail = CharacterDetail(
+        slug = slug,
+        name = name,
+        title = title,
+        element = element,
+        weapon = weapon,
+        rarity = rarity,
+        constellationName = constellationName,
+        birthday = birthday,
+        organization = organization,
+        releaseDate = releaseDate,
+        lastUpdatedText = lastUpdatedText,
+        imageUrl = imageUrl,
+        profile = runCatching { json.decodeFromString<ProfileData>(profileJson) }.getOrDefault(ProfileData()),
+        review = runCatching { json.decodeFromString<ReviewData>(reviewJson) }.getOrDefault(ReviewData()),
+        build = runCatching { json.decodeFromString<BuildData>(buildJson) }.getOrDefault(BuildData()),
+        statistics = runCatching { json.decodeFromString<StatisticsData>(statisticsJson) }.getOrDefault(StatisticsData()),
+        teams = runCatching { json.decodeFromString<TeamsData>(teamsJson) }.getOrDefault(TeamsData()),
+        fetchedAt = fetchedAt,
+        isBundledSnapshot = isBundledSnapshot
+    )
+
+    companion object {
+        fun formatTimestamp(millis: Long): String {
+            if (millis <= 0L) return "Never"
+            val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
+            return fmt.format(Date(millis))
+        }
+    }
+}
