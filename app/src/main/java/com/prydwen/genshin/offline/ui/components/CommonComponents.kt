@@ -1,12 +1,16 @@
 package com.prydwen.genshin.offline.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,12 +35,196 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.ui.theme.PrydwenColors
+
+@Composable
+fun CharacterPortraitCard(
+    entry: TierEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasElement = PrydwenColors.isKnownElement(entry.element)
+    val accent = if (hasElement) {
+        PrydwenColors.elementColor(entry.element)
+    } else if (entry.rarity >= 5) {
+        PrydwenColors.Star5
+    } else {
+        PrydwenColors.Star4
+    }
+
+    val rarityGradient = if (entry.rarity >= 5) {
+        Brush.verticalGradient(listOf(PrydwenColors.Star5BgTop, PrydwenColors.Star5BgBottom))
+    } else {
+        Brush.verticalGradient(listOf(PrydwenColors.Star4BgTop, PrydwenColors.Star4BgBottom))
+    }
+
+    val initials = entry.name
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifBlank { "?" }
+
+    val cardShape = RoundedCornerShape(12.dp)
+
+    Column(
+        modifier = modifier
+            .clip(cardShape)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.86f)
+                .clip(cardShape)
+                .background(rarityGradient)
+                .border(
+                    width = 1.dp,
+                    color = accent.copy(alpha = 0.42f),
+                    shape = cardShape
+                )
+        ) {
+            // Character portrait or clean initials fallback
+            if (entry.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = entry.imageUrl,
+                    contentDescription = entry.name,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        color = PrydwenColors.TextPrimary.copy(alpha = 0.9f),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 24.sp
+                    )
+                }
+            }
+
+            // Soft bottom scrim for razor-sharp character name readability
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color(0xCC090C12),
+                                Color(0xF5090C12)
+                            )
+                        )
+                    )
+            )
+
+            // Top-left Constellation pill
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(5.dp),
+                color = Color(0xC4090C12),
+                shape = RoundedCornerShape(5.dp),
+                border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f))
+            ) {
+                Text(
+                    text = entry.constellation,
+                    color = if (entry.constellation == "C0") {
+                        PrydwenColors.TextPrimary
+                    } else {
+                        PrydwenColors.Warning
+                    },
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                )
+            }
+
+            // Top-right NEW badge or subtle element dot
+            if (entry.isNew) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp),
+                    color = PrydwenColors.NewBadge,
+                    shape = RoundedCornerShape(5.dp)
+                ) {
+                    Text(
+                        text = "NEW",
+                        color = Color(0xFF041C14),
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                    )
+                }
+            } else if (hasElement) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                        .border(1.2.dp, Color(0xCC090C12), CircleShape)
+                )
+            }
+
+            // Character name inside bottom scrim
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 5.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = entry.name,
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 12.5.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val firstTag = entry.tags.firstOrNull()
+                if (!firstTag.isNullOrBlank()) {
+                    Text(
+                        text = firstTag,
+                        color = PrydwenColors.TextSecondary.copy(alpha = 0.9f),
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            // Slim bottom elemental / rarity accent stripe
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(2.5.dp)
+                    .background(accent)
+            )
+        }
+    }
+}
 
 @Composable
 fun CharacterAvatar(
@@ -46,11 +234,18 @@ fun CharacterAvatar(
     rarity: Int = 5,
     size: Dp = 44.dp
 ) {
-    val accent = PrydwenColors.elementColor(element)
-    val rarityBg = if (rarity >= 5) {
-        Brush.linearGradient(listOf(accent.copy(alpha = 0.34f), Color(0xFF2B2518)))
+    val hasElement = PrydwenColors.isKnownElement(element)
+    val accent = if (hasElement) {
+        PrydwenColors.elementColor(element)
+    } else if (rarity >= 5) {
+        PrydwenColors.Star5
     } else {
-        Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), Color(0xFF1F1B2E)))
+        PrydwenColors.Star4
+    }
+    val rarityBg = if (rarity >= 5) {
+        Brush.verticalGradient(listOf(PrydwenColors.Star5BgTop, PrydwenColors.Star5BgBottom))
+    } else {
+        Brush.verticalGradient(listOf(PrydwenColors.Star4BgTop, PrydwenColors.Star4BgBottom))
     }
     val initials = name
         .split(" ")
@@ -62,9 +257,9 @@ fun CharacterAvatar(
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(rarityBg)
-            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
+            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (imageUrl.isNotBlank()) {
@@ -72,9 +267,10 @@ fun CharacterAvatar(
                 model = imageUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .size(size)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(12.dp))
             )
         } else {
             Text(
@@ -84,15 +280,17 @@ fun CharacterAvatar(
                 fontSize = (size.value * 0.34f).sp
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(3.dp)
-                .size(9.dp)
-                .clip(CircleShape)
-                .background(accent)
-                .border(1.dp, PrydwenColors.ObsidianBg, CircleShape)
-        )
+        if (hasElement) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(3.dp)
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(accent)
+                    .border(1.2.dp, PrydwenColors.ObsidianBg, CircleShape)
+            )
+        }
     }
 }
 
@@ -101,16 +299,17 @@ fun TierBadge(tier: String, modifier: Modifier = Modifier) {
     val color = PrydwenColors.tierColor(tier)
     Surface(
         modifier = modifier,
-        color = color.copy(alpha = 0.16f),
-        shape = RoundedCornerShape(6.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.6f))
+        color = color.copy(alpha = 0.2f),
+        shape = RoundedCornerShape(7.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.7f))
     ) {
         Text(
             text = tier,
             color = color,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            fontWeight = FontWeight.Black,
+            fontSize = 14.sp,
+            letterSpacing = 0.4.sp,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
         )
     }
 }
@@ -124,14 +323,14 @@ fun SmallPill(
 ) {
     Surface(
         color = backgroundColor,
-        shape = RoundedCornerShape(5.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Text(
             text = text,
             color = contentColor,
             fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -193,7 +392,7 @@ fun SectionCard(
         modifier = Modifier.fillMaxWidth(),
         color = PrydwenColors.SlateSurface,
         shape = RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, PrydwenColors.Border)
+        border = BorderStroke(1.dp, PrydwenColors.Border)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

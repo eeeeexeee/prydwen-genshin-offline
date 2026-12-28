@@ -95,20 +95,55 @@ object PrydwenHtmlParser {
                 if (!seenKeys.add(dedupeKey)) continue
 
                 val cardText = el.text().trim()
-                val img = el.selectFirst("img")
-                val imgUrl = resolveImageUrl(img?.attr("src").orEmpty())
+                val parentHtml = el.parent()?.outerHtml().orEmpty()
+                val combinedAttr = buildString {
+                    append(el.outerHtml())
+                    append(' ')
+                    append(el.parent()?.attr("class").orEmpty())
+                    append(' ')
+                    append(el.parent()?.attr("data-element").orEmpty())
+                    append(' ')
+                    append(el.parent()?.attr("data-rarity").orEmpty())
+                    el.select("img, svg, [aria-label], [title]").forEach { child ->
+                        append(' ')
+                        append(child.attr("alt"))
+                        append(' ')
+                        append(child.attr("title"))
+                        append(' ')
+                        append(child.attr("aria-label"))
+                        append(' ')
+                        append(child.attr("src"))
+                        append(' ')
+                        append(child.attr("class"))
+                    }
+                }
+                val portraitImg = el.select("img").firstOrNull { img ->
+                    val src = img.attr("src").lowercase()
+                    val cls = img.attr("class").lowercase()
+                    !src.contains("element") && !src.contains("icon_pyro") &&
+                        !src.contains("icon_hydro") && !src.contains("icon_cryo") &&
+                        !src.contains("icon_electro") && !src.contains("icon_anemo") &&
+                        !src.contains("icon_dendro") && !src.contains("icon_geo") &&
+                        !cls.contains("element")
+                } ?: el.selectFirst("img")
+                val imgUrl = resolveImageUrl(portraitImg?.attr("src").orEmpty())
                 val rawName = extractCharacterName(el, slug)
                 val constellation = Regex("""\bC([0-6])\b""").find(cardText)?.value ?: "C0"
-                val element = knownElements.firstOrNull {
-                    cardText.contains(it, ignoreCase = true) ||
-                        img?.attr("alt").orEmpty().contains(it, ignoreCase = true)
+                val element = knownElements.firstOrNull { elementName ->
+                    Regex("""\b$elementName\b""", RegexOption.IGNORE_CASE).containsMatchIn(cardText) ||
+                        Regex("""\b$elementName\b""", RegexOption.IGNORE_CASE).containsMatchIn(combinedAttr)
                 } ?: "Unknown"
-                val weapon = knownWeapons.firstOrNull {
-                    cardText.contains(it, ignoreCase = true)
+                val weapon = knownWeapons.firstOrNull { weaponName ->
+                    Regex("""\b$weaponName\b""", RegexOption.IGNORE_CASE).containsMatchIn(cardText) ||
+                        Regex("""\b$weaponName\b""", RegexOption.IGNORE_CASE).containsMatchIn(combinedAttr)
                 } ?: "Unknown"
-                val isNew = cardText.contains("NEW", ignoreCase = false)
+                val isNew = Regex("""\bNEW\b""").containsMatchIn(cardText)
                 val tags = extractTags(cardText)
-                val rarity = if (el.outerHtml().contains("rarity-4") || el.outerHtml().contains("4-star")) 4 else 5
+                val rarity = when {
+                    Regex("""rarity[-_\s]?4|4[-_\s]?star|four[-_\s]?star""", RegexOption.IGNORE_CASE)
+                        .containsMatchIn("$combinedAttr $parentHtml") -> 4
+                    else -> 5
+                }
 
                 entries += TierEntry(
                     mode = detectedMode.id,

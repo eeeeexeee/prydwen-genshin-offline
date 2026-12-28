@@ -43,6 +43,47 @@ class PrydwenRepository(
         encodeDefaults = true
     }
 
+    private val seedMetaBySlug: Map<String, TierEntry> by lazy {
+        val seedText = runCatching {
+            context.assets.open("seed_data.json").bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return@lazy emptyMap()
+        val seed = runCatching { json.decodeFromString<SeedData>(seedText) }.getOrNull()
+            ?: return@lazy emptyMap()
+        seed.tierEntries.associateBy { it.slug }
+    }
+
+    private fun TierEntry.enrichWithSeedMeta(): TierEntry {
+        val fallback = seedMetaBySlug[slug] ?: return this
+        return copy(
+            element = if (element.equals("Unknown", ignoreCase = true) || element.isBlank()) {
+                fallback.element
+            } else {
+                element
+            },
+            weapon = if (weapon.equals("Unknown", ignoreCase = true) || weapon.isBlank()) {
+                fallback.weapon
+            } else {
+                weapon
+            },
+            rarity = if (fallback.rarity == 4 && rarity == 5 &&
+                element.equals("Unknown", ignoreCase = true)
+            ) {
+                4
+            } else {
+                rarity
+            }
+        )
+    }
+
+    private fun formatShortDate(raw: String): String {
+        val clean = raw.trim()
+        val match = Regex("""^(\d{1,2})/([A-Za-z]+)/(\d{4})$""").find(clean) ?: return clean
+        val day = match.groupValues[1]
+        val mon = match.groupValues[2].take(3)
+        val year = match.groupValues[3]
+        return "$day $mon $year"
+    }
+
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
         if (dao.countTierEntries() > 0) return@withContext
         val seedText = runCatching {
@@ -59,7 +100,7 @@ class PrydwenRepository(
             SyncMetaEntity(
                 key = metaKey(TierListMode.OVERALL),
                 lastUpdatedMillis = now,
-                displayDate = "${seed.lastUpdatedLabel} (snapshot)",
+                displayDate = "${formatShortDate(seed.lastUpdatedLabel)} (snapshot)",
                 patchVersion = seed.patchVersion,
                 isBundledSnapshot = true,
                 lastError = null
@@ -78,11 +119,15 @@ class PrydwenRepository(
     }
 
     fun observeTierList(mode: TierListMode): Flow<List<TierEntry>> {
-        return dao.observeTierList(mode.id).map { list -> list.map { it.toDomain() } }
+        return dao.observeTierList(mode.id).map { list ->
+            list.map { it.toDomain().enrichWithSeedMeta() }
+        }
     }
 
     fun observeSyncMeta(mode: TierListMode): Flow<SyncMetaEntity?> {
-        return dao.observeSyncMeta(metaKey(mode))
+        return dao.observeSyncMeta(metaKey(mode)).map { meta ->
+            meta?.copy(displayDate = formatShortDate(meta.displayDate))
+        }
     }
 
     fun observeCharacter(slug: String): Flow<CharacterDetail?> {
@@ -92,7 +137,7 @@ class PrydwenRepository(
     suspend fun getOrCreateStubCharacter(slug: String): CharacterDetail = withContext(Dispatchers.IO) {
         dao.getCharacter(slug)?.toDomain()?.let { return@withContext it }
 
-        val entries = dao.getTierEntriesForSlug(slug)
+        val entries = dao.getTierEntriesForSlug(slug).map { it.toDomain().enrichWithSeedMeta() }
         val first = entries.firstOrNull()
         val overallTier = entries.firstOrNull { it.mode == TierListMode.OVERALL.id }?.tier ?: "—"
         val stygianTier = entries.firstOrNull { it.mode == TierListMode.STYGIAN_ONSLAUGHT.id }?.tier ?: "—"
@@ -149,10 +194,11 @@ class PrydwenRepository(
                 TierListMode.OVERALL
             }
 
+            val enrichedEntries = parsed.entries.map { it.enrichWithSeedMeta() }
             val now = System.currentTimeMillis()
             dao.clearMode(detectedMode.id)
-            dao.insertTierEntries(parsed.entries.map { it.toEntity(now) })
-            val displayDate = parsed.lastUpdatedLabel.ifBlank { formatTimestamp(now) }
+            dao.insertTierEntries(enrichedEntries.map { it.toEntity(now) })
+            val displayDate = formatShortDate(parsed.lastUpdatedLabel.ifBlank { formatTimestamp(now) })
             dao.upsertSyncMeta(
                 SyncMetaEntity(
                     key = metaKey(detectedMode),

@@ -10,12 +10,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,8 +37,7 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -62,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.data.remote.PrydwenNetworkClient
-import com.prydwen.genshin.offline.ui.components.CharacterAvatar
+import com.prydwen.genshin.offline.ui.components.CharacterPortraitCard
 import com.prydwen.genshin.offline.ui.components.SmallPill
 import com.prydwen.genshin.offline.ui.components.TierBadge
 import com.prydwen.genshin.offline.ui.components.VerificationRequiredDialog
@@ -81,7 +78,7 @@ private val tierOrder = listOf("T0", "T0.5", "T1", "T1.5", "T2", "T3", "T4", "T5
 private val roleOrder = listOf("On-Field DPS", "Damage Support", "Pure Support / Sustain")
 private val elements = listOf("Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cryo", "Geo")
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TierListScreen(
     state: TierListUiState,
@@ -124,93 +121,85 @@ fun TierListScreen(
     Scaffold(
         containerColor = PrydwenColors.ObsidianBg,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PrydwenColors.SlateSurface,
-                    titleContentColor = PrydwenColors.TextPrimary
-                ),
-                title = {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.background(PrydwenColors.SlateSurface)) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = PrydwenColors.SlateSurface,
+                        titleContentColor = PrydwenColors.TextPrimary
+                    ),
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Prydwen",
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 19.sp,
+                                    letterSpacing = (-0.3).sp,
+                                    color = PrydwenColors.TextPrimary
+                                )
+                                Spacer(modifier = Modifier.width(7.dp))
+                                SmallPill(
+                                    text = "v${state.syncMeta?.patchVersion ?: "7.3"}",
+                                    backgroundColor = PrydwenColors.AccentDim,
+                                    contentColor = PrydwenColors.Accent,
+                                    borderColor = PrydwenColors.Accent.copy(alpha = 0.45f)
+                                )
+                            }
                             Text(
-                                text = "Prydwen",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp,
-                                color = PrydwenColors.TextPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            SmallPill(
-                                text = "GENSHIN ${state.syncMeta?.patchVersion ?: "7.3"}",
-                                backgroundColor = PrydwenColors.AccentDim,
-                                contentColor = PrydwenColors.Accent,
-                                borderColor = PrydwenColors.Accent.copy(alpha = 0.45f)
+                                text = "Updated ${state.syncMeta?.displayDate ?: "Not synced"}",
+                                fontSize = 11.sp,
+                                color = PrydwenColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(
-                            text = "Last updated: ${state.syncMeta?.displayDate ?: "Not synced"}",
-                            fontSize = 11.sp,
-                            color = PrydwenColors.TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    },
+                    actions = {
+                        IconButton(onClick = { showSearch = !showSearch }) {
+                            Icon(
+                                imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+                                contentDescription = "Search characters",
+                                tint = if (showSearch) PrydwenColors.Accent else PrydwenColors.TextPrimary
+                            )
+                        }
+                        IconButton(onClick = onSyncClick, enabled = !state.isSyncing) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Sync tier list",
+                                tint = PrydwenColors.Accent,
+                                modifier = if (state.isSyncing) Modifier.rotate(syncRotation) else Modifier
+                            )
+                        }
                     }
-                },
-                actions = {
-                    IconButton(onClick = { showSearch = !showSearch }) {
-                        Icon(
-                            imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
-                            contentDescription = "Search characters",
-                            tint = PrydwenColors.TextPrimary
-                        )
-                    }
-                    IconButton(onClick = onSyncClick, enabled = !state.isSyncing) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "Sync tier list",
-                            tint = PrydwenColors.Accent,
-                            modifier = if (state.isSyncing) Modifier.rotate(syncRotation) else Modifier
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            // Exactly TWO tier list tabs: Overall & Stygian Onslaught
-            Surface(
-                color = PrydwenColors.SlateSurface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+                )
+
+                // Exactly TWO tier list tabs: Overall & Stygian Onslaught
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(PrydwenColors.ObsidianBg)
-                        .border(1.dp, PrydwenColors.Border, RoundedCornerShape(12.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(10.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     TierListMode.entries.forEach { mode ->
                         val selected = state.selectedMode == mode
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (selected) PrydwenColors.AccentDim else Color.Transparent
                                 )
                                 .border(
                                     width = if (selected) 1.dp else 0.dp,
-                                    color = if (selected) PrydwenColors.Accent.copy(alpha = 0.6f) else Color.Transparent,
-                                    shape = RoundedCornerShape(9.dp)
+                                    color = if (selected) PrydwenColors.Accent.copy(alpha = 0.55f) else Color.Transparent,
+                                    shape = RoundedCornerShape(8.dp)
                                 )
                                 .clickable { onSelectMode(mode) }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -224,13 +213,20 @@ fun TierListScreen(
                         }
                     }
                 }
+                HorizontalDivider(color = PrydwenColors.Hairline, thickness = 1.dp)
             }
-
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
             if (showSearch) {
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text("Filter by character name or tag…", fontSize = 13.sp) },
+                    placeholder = { Text("Search character or tag…", fontSize = 13.sp) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = PrydwenColors.Accent,
@@ -243,87 +239,73 @@ fun TierListScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
 
-            // Compact elemental + rarity filters
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            // Sleek compact horizontal filter strip
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf(5, 4).forEach { stars ->
+                items(listOf(5, 4)) { stars ->
                     val selected = state.selectedRarity == stars
                     val starColor = if (stars == 5) PrydwenColors.Star5 else PrydwenColors.Star4
-                    FilterChip(
+                    SlimFilterPill(
                         selected = selected,
-                        onClick = { onToggleRarity(stars) },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("$stars", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Icon(
-                                    imageVector = Icons.Rounded.Star,
-                                    contentDescription = null,
-                                    tint = starColor,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = PrydwenColors.SlateSurface,
-                            selectedContainerColor = starColor.copy(alpha = 0.2f),
-                            labelColor = PrydwenColors.TextSecondary,
-                            selectedLabelColor = PrydwenColors.TextPrimary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = PrydwenColors.Border,
-                            selectedBorderColor = starColor.copy(alpha = 0.7f)
+                        accent = starColor,
+                        onClick = { onToggleRarity(stars) }
+                    ) {
+                        Text(
+                            text = "$stars",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary
                         )
-                    )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = starColor,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
 
-                elements.forEach { el ->
+                items(elements) { el ->
                     val selected = state.selectedElement == el
                     val elColor = PrydwenColors.elementColor(el)
-                    FilterChip(
+                    SlimFilterPill(
                         selected = selected,
-                        onClick = { onToggleElement(el) },
-                        label = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(elColor)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(el, fontSize = 12.sp)
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = PrydwenColors.SlateSurface,
-                            selectedContainerColor = elColor.copy(alpha = 0.22f),
-                            labelColor = PrydwenColors.TextSecondary,
-                            selectedLabelColor = PrydwenColors.TextPrimary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = PrydwenColors.Border,
-                            selectedBorderColor = elColor.copy(alpha = 0.7f)
+                        accent = elColor,
+                        onClick = { onToggleElement(el) }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(elColor)
                         )
-                    )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = el,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary
+                        )
+                    }
                 }
 
                 if (state.selectedElement != null || state.selectedRarity != null || state.searchQuery.isNotBlank()) {
-                    TextButton(onClick = onResetFilters) {
-                        Text("Reset", color = PrydwenColors.Accent, fontSize = 12.sp)
+                    item {
+                        TextButton(
+                            onClick = onResetFilters,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("Reset", color = PrydwenColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
@@ -333,7 +315,7 @@ fun TierListScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                     color = PrydwenColors.SlateElevated,
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, PrydwenColors.Border)
@@ -379,11 +361,11 @@ fun TierListScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     items(groupedByTier, key = { it.first }) { (tier, tierItems) ->
-                        TierGroupCard(
+                        TierSection(
                             tier = tier,
                             items = tierItems,
                             onCharacterClick = onCharacterClick
@@ -391,12 +373,12 @@ fun TierListScreen(
                     }
                     item {
                         Text(
-                            text = "Offline-first cache • Tap any character for Profile, Review, Build, Statistics & Teams. No ads, no logins, no telemetry.",
+                            text = "Offline-first cache • Tap any character for Profile, Review, Build, Statistics & Teams.",
                             color = PrydwenColors.TextMuted,
                             fontSize = 11.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 10.dp)
+                                .padding(vertical = 8.dp)
                         )
                     }
                 }
@@ -405,9 +387,35 @@ fun TierListScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TierGroupCard(
+private fun SlimFilterPill(
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        color = if (selected) accent.copy(alpha = 0.2f) else PrydwenColors.SlateSurface,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) accent.copy(alpha = 0.75f) else PrydwenColors.Border
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TierSection(
     tier: String,
     items: List<TierEntry>,
     onCharacterClick: (String) -> Unit
@@ -415,138 +423,100 @@ private fun TierGroupCard(
     val tierColor = PrydwenColors.tierColor(tier)
     val subtitle = PrydwenColors.tierSubtitle(tier)
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PrydwenColors.SlateSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, PrydwenColors.Border)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TierBadge(tier = tier)
-                    if (subtitle.isNotBlank()) {
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = subtitle,
-                            color = PrydwenColors.TextSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-                Text(
-                    text = "${items.size} chars",
-                    color = tierColor.copy(alpha = 0.85f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            val roles = roleOrder.filter { role -> items.any { it.role.equals(role, ignoreCase = true) } } +
-                items.map { it.role }.distinct().filter { r -> roleOrder.none { it.equals(r, ignoreCase = true) } }
-
-            roles.forEach { role ->
-                val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
-                if (roleItems.isNotEmpty()) {
-                    Text(
-                        text = role.uppercase(),
-                        color = PrydwenColors.TextMuted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        roleItems.forEach { entry ->
-                            CharacterTierCard(
-                                entry = entry,
-                                onClick = { onCharacterClick(entry.slug) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CharacterTierCard(
-    entry: TierEntry,
-    onClick: () -> Unit
-) {
-    val accent = PrydwenColors.elementColor(entry.element)
-    Surface(
-        modifier = Modifier
-            .width(160.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .clickable(onClick = onClick),
-        color = PrydwenColors.SlateElevated,
-        shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Sleek gradient tier header bar (no nested bulky card boxes)
         Row(
-            modifier = Modifier.padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CharacterAvatar(
-                name = entry.name,
-                element = entry.element,
-                imageUrl = entry.imageUrl,
-                rarity = entry.rarity,
-                size = 42.dp
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.name,
-                    color = PrydwenColors.TextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            tierColor.copy(alpha = 0.22f),
+                            PrydwenColors.SlateSurface
+                        )
+                    )
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TierBadge(tier = tier)
+                if (subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "$subtitle Characters",
+                        color = PrydwenColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Text(
+                text = "${items.size}",
+                color = tierColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+
+        val roles = roleOrder.filter { role -> items.any { it.role.equals(role, ignoreCase = true) } } +
+            items.map { it.role }.distinct().filter { r -> roleOrder.none { it.equals(r, ignoreCase = true) } }
+
+        roles.forEach { role ->
+            val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
+            if (roleItems.isNotEmpty()) {
+                val roleAccent = PrydwenColors.roleColor(role)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SmallPill(
-                        text = entry.constellation,
-                        backgroundColor = accent.copy(alpha = 0.16f),
-                        contentColor = accent,
-                        borderColor = accent.copy(alpha = 0.45f)
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(roleAccent)
                     )
-                    if (entry.isNew) {
-                        SmallPill(
-                            text = "NEW",
-                            backgroundColor = PrydwenColors.NewBadge.copy(alpha = 0.18f),
-                            contentColor = PrydwenColors.NewBadge,
-                            borderColor = PrydwenColors.NewBadge.copy(alpha = 0.5f)
-                        )
-                    }
-                }
-                val firstTag = entry.tags.firstOrNull()
-                if (!firstTag.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = firstTag,
-                        color = PrydwenColors.TextMuted,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = role.uppercase(),
+                        color = PrydwenColors.TextSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.7.sp
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = PrydwenColors.Hairline,
+                        thickness = 1.dp
+                    )
+                }
+
+                // True 3-column responsive portrait grid — ZERO wasted right-side space!
+                val columns = 3
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    roleItems.chunked(columns).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { entry ->
+                                CharacterPortraitCard(
+                                    entry = entry,
+                                    onClick = { onCharacterClick(entry.slug) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(columns - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }

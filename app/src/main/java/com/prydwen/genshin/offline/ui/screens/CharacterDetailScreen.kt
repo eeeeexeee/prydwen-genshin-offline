@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -178,19 +179,27 @@ fun CharacterDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Hero summary card
-            Surface(
-                color = PrydwenColors.SlateSurface,
-                modifier = Modifier.fillMaxWidth()
+            // Hero summary banner with subtle elemental gradient wash
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                accent.copy(alpha = if (PrydwenColors.isKnownElement(detail.element)) 0.18f else 0.08f),
+                                PrydwenColors.SlateSurface
+                            )
+                        )
+                    )
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CharacterAvatar(
                             name = detail.name,
                             element = detail.element,
                             imageUrl = detail.imageUrl,
                             rarity = detail.rarity,
-                            size = 62.dp
+                            size = 72.dp
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -199,21 +208,25 @@ fun CharacterDetailScreen(
                                     text = detail.title,
                                     color = accent,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(top = 4.dp)
+                                modifier = Modifier.padding(top = 5.dp)
                             ) {
-                                SmallPill(
-                                    text = detail.element,
-                                    backgroundColor = accent.copy(alpha = 0.18f),
-                                    contentColor = accent,
-                                    borderColor = accent.copy(alpha = 0.5f)
-                                )
-                                SmallPill(text = detail.weapon)
+                                if (PrydwenColors.isKnownElement(detail.element)) {
+                                    SmallPill(
+                                        text = detail.element,
+                                        backgroundColor = accent.copy(alpha = 0.2f),
+                                        contentColor = accent,
+                                        borderColor = accent.copy(alpha = 0.55f)
+                                    )
+                                }
+                                if (detail.weapon != "Unknown" && detail.weapon.isNotBlank()) {
+                                    SmallPill(text = detail.weapon)
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     repeat(detail.rarity.coerceIn(4, 5)) {
                                         Icon(
