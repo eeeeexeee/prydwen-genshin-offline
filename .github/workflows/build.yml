@@ -85,10 +85,11 @@ jobs:
           Standalone offline-first Android release of **Prydwen Genshin**.
 
           ### Highlights
-          - **Two Tier List Tabs:** Overall and Stygian Onslaught with 3-column full-bleed portrait grid, rarity gradients, constellation pills, \`NEW\` badges, and elemental color accents
+          - **Flat Editorial 3-Column Tier Matrix:** Side-by-side **On-Field DPS**, **Damage Support**, and **Support / Sustain** columns under every tier (`T0`–`T5`) separated by continuous hairline dividers
+          - **Crisp Portrait Tiles:** Uncovered square character portraits with solid dark nameplates below, flat `C0`/`NEW` corner tags, and restrained rarity/element accents
+          - **Clean Navigation:** Underline tabs (**Overall** & **Stygian Onslaught**), flat rectangular filter chips, and transient Snackbars
           - **5-Tab Character Details:** Profile, Review, Build, Statistics, and Team & Synergies with clickable teammates
-          - **Offline-First Cache:** Room SQLite persistence with manual Sync button and Last Updated timestamp (ships with v7.3 Overall snapshot + Mavuika guide)
-          - **Privacy-First:** No ads, no logins, no telemetry
+          - **Offline-First & Private:** Room SQLite cache, manual Sync + Last Updated timestamp, no ads, no logins, no telemetry
 
           ### Checksum
           - \`${{ steps.apk.outputs.path }}\` (${{ steps.apk.outputs.size }})
