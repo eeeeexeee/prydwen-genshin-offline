@@ -12,10 +12,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -462,61 +466,185 @@ private fun TierSection(
             )
         }
 
-        val roles = roleOrder.filter { role -> items.any { it.role.equals(role, ignoreCase = true) } } +
-            items.map { it.role }.distinct().filter { r -> roleOrder.none { it.equals(r, ignoreCase = true) } }
+        Spacer(modifier = Modifier.height(6.dp))
 
-        roles.forEach { role ->
-            val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
-            if (roleItems.isNotEmpty()) {
-                val roleAccent = PrydwenColors.roleColor(role)
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(PrydwenColors.SlateSurface)
+                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(10.dp))
+                .padding(horizontal = 6.dp, vertical = 8.dp)
+        ) {
+            val isNarrow = maxWidth < 460.dp
+            val cardsPerCol = when {
+                maxWidth >= 840.dp -> 3
+                maxWidth >= 500.dp -> 2
+                else -> 1
+            }
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header row aligned over the 3 side-by-side role columns
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    roleOrder.forEachIndexed { index, role ->
+                        val roleAccent = PrydwenColors.roleColor(role)
+                        val label = when {
+                            role.contains("On-Field", ignoreCase = true) -> if (isNarrow) "DPS" else "ON-FIELD DPS"
+                            role.contains("Damage Support", ignoreCase = true) -> if (isNarrow) "DMG SUP" else "DMG SUPPORT"
+                            else -> if (isNarrow) "SUSTAIN" else "SUPPORT / SUSTAIN"
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 3.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(roleAccent)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = label,
+                                color = PrydwenColors.TextSecondary,
+                                fontSize = if (isNarrow) 8.5.sp else 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.4.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (index < roleOrder.lastIndex) {
+                            Spacer(modifier = Modifier.width(9.dp))
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    color = PrydwenColors.Hairline,
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+
+                // 3 side-by-side role columns separated by full-height hairline dividers
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .height(IntrinsicSize.Min)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(roleAccent)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = role.uppercase(),
-                        color = PrydwenColors.TextSecondary,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = PrydwenColors.Hairline,
-                        thickness = 1.dp
-                    )
+                    roleOrder.forEachIndexed { index, role ->
+                        val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
+                        RoleColumn(
+                            items = roleItems,
+                            cardsPerRow = cardsPerCol,
+                            onCharacterClick = onCharacterClick,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        if (index < roleOrder.lastIndex) {
+                            VerticalDivider(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 4.dp),
+                                thickness = 1.dp,
+                                color = PrydwenColors.Hairline
+                            )
+                        }
+                    }
                 }
 
-                // True 3-column responsive portrait grid — ZERO wasted right-side space!
-                val columns = 3
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    roleItems.chunked(columns).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowItems.forEach { entry ->
-                                CharacterPortraitCard(
-                                    entry = entry,
-                                    onClick = { onCharacterClick(entry.slug) },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            repeat(columns - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
+                // Fallback section if live Prydwen HTML contains an unexpected role name
+                val extraRoles = items.map { it.role }.distinct()
+                    .filter { r -> roleOrder.none { it.equals(r, ignoreCase = true) } }
+                extraRoles.forEach { extraRole ->
+                    val extraItems = items.filter { it.role.equals(extraRole, ignoreCase = true) }
+                    HorizontalDivider(
+                        color = PrydwenColors.Hairline,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    )
+                    Text(
+                        text = extraRole.uppercase(),
+                        color = PrydwenColors.TextSecondary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                    )
+                    val extraCols = cardsPerCol * 3
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        extraItems.chunked(extraCols).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                rowItems.forEach { entry ->
+                                    CharacterPortraitCard(
+                                        entry = entry,
+                                        onClick = { onCharacterClick(entry.slug) },
+                                        compact = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(extraCols - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleColumn(
+    items: List<TierEntry>,
+    cardsPerRow: Int,
+    onCharacterClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (items.isEmpty()) {
+        Box(
+            modifier = modifier.padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "—",
+                color = PrydwenColors.TextMuted.copy(alpha = 0.5f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        return
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        items.chunked(cardsPerRow).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                rowItems.forEach { entry ->
+                    CharacterPortraitCard(
+                        entry = entry,
+                        onClick = { onCharacterClick(entry.slug) },
+                        compact = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(cardsPerRow - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

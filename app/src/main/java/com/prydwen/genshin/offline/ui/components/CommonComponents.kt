@@ -48,7 +48,8 @@ import com.prydwen.genshin.offline.ui.theme.PrydwenColors
 fun CharacterPortraitCard(
     entry: TierEntry,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val hasElement = PrydwenColors.isKnownElement(entry.element)
     val accent = if (hasElement) {
@@ -72,7 +73,17 @@ fun CharacterPortraitCard(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "?" }
 
-    val cardShape = RoundedCornerShape(12.dp)
+    val cornerRadius = if (compact) 8.dp else 12.dp
+    val cardShape = RoundedCornerShape(cornerRadius)
+    val badgePadding = if (compact) 3.dp else 5.dp
+    val scrimHeight = if (compact) 38.dp else 54.dp
+    val nameFontSize = if (compact) 9.sp else 11.sp
+    val nameLineHeight = if (compact) 10.sp else 12.5.sp
+    val tagFontSize = if (compact) 7.5.sp else 8.5.sp
+    val conFontSize = if (compact) 7.5.sp else 9.sp
+    val newFontSize = if (compact) 7.sp else 8.5.sp
+    val dotSize = if (compact) 7.5.dp else 10.dp
+    val stripeHeight = if (compact) 2.dp else 2.5.dp
 
     Column(
         modifier = modifier
@@ -83,7 +94,7 @@ fun CharacterPortraitCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.86f)
+                .aspectRatio(if (compact) 0.88f else 0.86f)
                 .clip(cardShape)
                 .background(rarityGradient)
                 .border(
@@ -110,7 +121,7 @@ fun CharacterPortraitCard(
                         text = initials,
                         color = PrydwenColors.TextPrimary.copy(alpha = 0.9f),
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 24.sp
+                        fontSize = if (compact) 16.sp else 24.sp
                     )
                 }
             }
@@ -119,7 +130,7 @@ fun CharacterPortraitCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(scrimHeight)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -136,10 +147,10 @@ fun CharacterPortraitCard(
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(5.dp),
-                color = Color(0xC4090C12),
-                shape = RoundedCornerShape(5.dp),
-                border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f))
+                    .padding(badgePadding),
+                color = Color(0xCC090C12),
+                shape = RoundedCornerShape(if (compact) 3.5.dp else 5.dp),
+                border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.14f))
             ) {
                 Text(
                     text = entry.constellation,
@@ -148,9 +159,12 @@ fun CharacterPortraitCard(
                     } else {
                         PrydwenColors.Warning
                     },
-                    fontSize = 9.sp,
+                    fontSize = conFontSize,
                     fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                    modifier = Modifier.padding(
+                        horizontal = if (compact) 3.dp else 4.dp,
+                        vertical = if (compact) 1.dp else 1.5.dp
+                    )
                 )
             }
 
@@ -159,27 +173,30 @@ fun CharacterPortraitCard(
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(5.dp),
+                        .padding(badgePadding),
                     color = PrydwenColors.NewBadge,
-                    shape = RoundedCornerShape(5.dp)
+                    shape = RoundedCornerShape(if (compact) 3.5.dp else 5.dp)
                 ) {
                     Text(
                         text = "NEW",
                         color = Color(0xFF041C14),
-                        fontSize = 8.5.sp,
+                        fontSize = newFontSize,
                         fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                        modifier = Modifier.padding(
+                            horizontal = if (compact) 2.5.dp else 4.dp,
+                            vertical = if (compact) 1.dp else 1.5.dp
+                        )
                     )
                 }
             } else if (hasElement) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(10.dp)
+                        .padding(if (compact) 4.dp else 6.dp)
+                        .size(dotSize)
                         .clip(CircleShape)
                         .background(accent)
-                        .border(1.2.dp, Color(0xCC090C12), CircleShape)
+                        .border(1.dp, Color(0xCC090C12), CircleShape)
                 )
             }
 
@@ -188,25 +205,28 @@ fun CharacterPortraitCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 5.dp, vertical = 6.dp),
+                    .padding(
+                        horizontal = if (compact) 3.dp else 5.dp,
+                        vertical = if (compact) 4.dp else 6.dp
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = entry.name,
                     color = Color.White,
-                    fontSize = 11.sp,
+                    fontSize = nameFontSize,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 12.5.sp,
+                    lineHeight = nameLineHeight,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 val firstTag = entry.tags.firstOrNull()
-                if (!firstTag.isNullOrBlank()) {
+                if (!firstTag.isNullOrBlank() && !compact) {
                     Text(
                         text = firstTag,
                         color = PrydwenColors.TextSecondary.copy(alpha = 0.9f),
-                        fontSize = 8.5.sp,
+                        fontSize = tagFontSize,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -219,7 +239,7 @@ fun CharacterPortraitCard(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(2.5.dp)
+                    .height(stripeHeight)
                     .background(accent)
             )
         }
