@@ -6,37 +6,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object PrydwenColors {
-    val ObsidianBg = Color(0xFF090C12)
-    val SlateSurface = Color(0xFF101520)
-    val SlateElevated = Color(0xFF171E2E)
-    val SlateCardHover = Color(0xFF1F283D)
-    val Border = Color(0xFF232C40)
-    val Hairline = Color(0xFF1C2435)
-    val Accent = Color(0xFF7FA3FF)
-    val AccentDim = Color(0xFF1E2D52)
-    val TextPrimary = Color(0xFFF1F5FB)
-    val TextSecondary = Color(0xFF9AA7BD)
-    val TextMuted = Color(0xFF66738B)
-    val Positive = Color(0xFF4CD48B)
-    val Negative = Color(0xFFFF6B6B)
-    val Warning = Color(0xFFF2BC4E)
-    val Star5 = Color(0xFFE9B957)
-    val Star5BgTop = Color(0xFF6B4C1F)
-    val Star5BgBottom = Color(0xFF2A2116)
-    val Star4 = Color(0xFFA686F0)
-    val Star4BgTop = Color(0xFF473672)
-    val Star4BgBottom = Color(0xFF1E1A2E)
-    val NewBadge = Color(0xFF2AE3A6)
+    // Matte neutral charcoal/obsidian palette (no blue-neon AI glow)
+    val ObsidianBg = Color(0xFF0E1014)
+    val SlateSurface = Color(0xFF14171D)
+    val SlateElevated = Color(0xFF1B1F27)
+    val SlateCardHover = Color(0xFF222732)
+    val Border = Color(0xFF2A303C)
+    val Hairline = Color(0xFF222732)
 
-    // Elemental accents
-    val Pyro = Color(0xFFF47152)
-    val Hydro = Color(0xFF3DAEFF)
-    val Anemo = Color(0xFF4FD6B5)
-    val Electro = Color(0xFFB582FF)
-    val Dendro = Color(0xFF8FD952)
-    val Cryo = Color(0xFF7BDDF5)
-    val Geo = Color(0xFFF4BE4D)
-    val Unknown = Color(0xFF7A879E)
+    // Restrained neutral-steel brand accent
+    val Accent = Color(0xFF8EA8D8)
+    val AccentDim = Color(0xFF252D3D)
+
+    val TextPrimary = Color(0xFFECEFF4)
+    val TextSecondary = Color(0xFF969EAC)
+    val TextMuted = Color(0xFF666F7E)
+
+    val Positive = Color(0xFF4CA978)
+    val Negative = Color(0xFFD95B5B)
+    val Warning = Color(0xFFD6A445)
+
+    // Muted Genshin rarity accents
+    val Star5 = Color(0xFFC89B3C)
+    val Star5BgTop = Color(0xFF5A431F)
+    val Star5BgBottom = Color(0xFF2A2115)
+    val Star4 = Color(0xFF8A6EC9)
+    val Star4BgTop = Color(0xFF3E305E)
+    val Star4BgBottom = Color(0xFF1F1A2C)
+    val NewBadge = Color(0xFF249672)
+
+    // Refined matte elemental colors
+    val Pyro = Color(0xFFD9644A)
+    val Hydro = Color(0xFF3A94D6)
+    val Anemo = Color(0xFF46B59A)
+    val Electro = Color(0xFF9A6FD6)
+    val Dendro = Color(0xFF77B848)
+    val Cryo = Color(0xFF67BFD4)
+    val Geo = Color(0xFFD6A640)
+    val Unknown = Color(0xFF6E7787)
 
     fun elementColor(element: String): Color = when (element.lowercase()) {
         "pyro" -> Pyro
@@ -52,41 +59,42 @@ object PrydwenColors {
     fun isKnownElement(element: String): Boolean =
         element.lowercase() in setOf("pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo")
 
+    // Solid matte tier block colors matching editorial tier tables
     fun tierColor(tier: String): Color = when (tier.uppercase()) {
-        "T0" -> Color(0xFFFF5964)
-        "T0.5" -> Color(0xFFFF8E4D)
-        "T1" -> Color(0xFFF4BD4F)
-        "T1.5" -> Color(0xFFD9C64E)
-        "T2" -> Color(0xFF5DC977)
-        "T3" -> Color(0xFF4CA8EB)
-        "T4" -> Color(0xFF8A96AB)
-        "T5" -> Color(0xFF5F6A7E)
-        else -> Accent
+        "T0" -> Color(0xFFC43B43)
+        "T0.5" -> Color(0xFFCC6830)
+        "T1" -> Color(0xFFBF922E)
+        "T1.5" -> Color(0xFF9B9130)
+        "T2" -> Color(0xFF3D8F56)
+        "T3" -> Color(0xFF3A75AD)
+        "T4" -> Color(0xFF5A6373)
+        "T5" -> Color(0xFF424956)
+        else -> Color(0xFF4A5363)
     }
 
     fun tierSubtitle(tier: String): String = when (tier.uppercase()) {
         "T0", "T0.5" -> "Apex"
         "T1", "T1.5", "T2" -> "Meta"
         "T3", "T4" -> "Off-Meta"
-        "T5" -> "Forgotten"
+        "T5" -> "Niche"
         else -> ""
     }
 
     fun roleColor(role: String): Color = when {
-        role.contains("On-Field", ignoreCase = true) -> Color(0xFFFF7A66)
-        role.contains("Damage Support", ignoreCase = true) -> Color(0xFFFFBD59)
-        role.contains("Pure Support", ignoreCase = true) || role.contains("Sustain", ignoreCase = true) -> Color(0xFF58D4A8)
-        else -> Accent
+        role.contains("On-Field", ignoreCase = true) -> Color(0xFFD9644A)
+        role.contains("Damage Support", ignoreCase = true) -> Color(0xFFD6A445)
+        role.contains("Pure Support", ignoreCase = true) || role.contains("Sustain", ignoreCase = true) -> Color(0xFF46B59A)
+        else -> TextSecondary
     }
 }
 
 private val PrydwenDarkScheme = darkColorScheme(
     primary = PrydwenColors.Accent,
-    onPrimary = Color(0xFF0A1020),
+    onPrimary = Color(0xFF0E1014),
     primaryContainer = PrydwenColors.AccentDim,
     onPrimaryContainer = PrydwenColors.TextPrimary,
     secondary = PrydwenColors.Anemo,
-    onSecondary = Color(0xFF061614),
+    onSecondary = Color(0xFF0E1014),
     background = PrydwenColors.ObsidianBg,
     onBackground = PrydwenColors.TextPrimary,
     surface = PrydwenColors.SlateSurface,
@@ -95,7 +103,7 @@ private val PrydwenDarkScheme = darkColorScheme(
     onSurfaceVariant = PrydwenColors.TextSecondary,
     outline = PrydwenColors.Border,
     error = PrydwenColors.Negative,
-    onError = Color(0xFF200A0A)
+    onError = Color(0xFF0E1014)
 )
 
 @Composable

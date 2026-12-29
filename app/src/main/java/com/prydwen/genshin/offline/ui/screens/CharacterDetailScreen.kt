@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
@@ -41,6 +40,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
@@ -49,15 +51,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -92,6 +95,14 @@ fun CharacterDetailScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val detail = state.detail
     val accent = PrydwenColors.elementColor(detail?.element ?: "Unknown")
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.statusBanner) {
+        state.statusBanner?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            onDismissBanner()
+        }
+    }
 
     val spinTransition = rememberInfiniteTransition(label = "char_sync")
     val rotation by spinTransition.animateFloat(
@@ -115,6 +126,16 @@ fun CharacterDetailScreen(
 
     Scaffold(
         containerColor = PrydwenColors.ObsidianBg,
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = PrydwenColors.SlateElevated,
+                    contentColor = PrydwenColors.TextPrimary,
+                    shape = RoundedCornerShape(6.dp)
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -126,7 +147,8 @@ fun CharacterDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
-                            tint = PrydwenColors.TextPrimary
+                            tint = PrydwenColors.TextSecondary,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 },
@@ -134,17 +156,17 @@ fun CharacterDetailScreen(
                     Column {
                         Text(
                             text = detail?.name ?: "Character",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = detail?.lastUpdatedText?.takeIf { it.isNotBlank() }
-                                ?.let { "Updated: $it" }
-                                ?: "Tap sync to cache full guide",
+                                ?.let { "Updated $it" }
+                                ?: "Not synced",
                             fontSize = 11.sp,
-                            color = PrydwenColors.TextSecondary,
+                            color = PrydwenColors.TextMuted,
                             maxLines = 1
                         )
                     }
@@ -154,8 +176,10 @@ fun CharacterDetailScreen(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Sync character",
-                            tint = accent,
-                            modifier = if (state.isSyncing) Modifier.rotate(rotation) else Modifier
+                            tint = PrydwenColors.TextPrimary,
+                            modifier = Modifier
+                                .size(21.dp)
+                                .then(if (state.isSyncing) Modifier.rotate(rotation) else Modifier)
                         )
                     }
                 }
@@ -179,80 +203,73 @@ fun CharacterDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Hero summary banner with subtle elemental gradient wash
-            Box(
+            // Flat matte hero header with crisp 3dp elemental edge bar
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                accent.copy(alpha = if (PrydwenColors.isKnownElement(detail.element)) 0.18f else 0.08f),
-                                PrydwenColors.SlateSurface
-                            )
-                        )
-                    )
+                    .background(PrydwenColors.SlateSurface)
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CharacterAvatar(
-                            name = detail.name,
-                            element = detail.element,
-                            imageUrl = detail.imageUrl,
-                            rarity = detail.rarity,
-                            size = 72.dp
+                CharacterAvatar(
+                    name = detail.name,
+                    element = detail.element,
+                    imageUrl = detail.imageUrl,
+                    rarity = detail.rarity,
+                    size = 66.dp
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    if (detail.title.isNotBlank()) {
+                        Text(
+                            text = detail.title,
+                            color = if (PrydwenColors.isKnownElement(detail.element)) accent else PrydwenColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            if (detail.title.isNotBlank()) {
-                                Text(
-                                    text = detail.title,
-                                    color = accent,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(top = 5.dp)
-                            ) {
-                                if (PrydwenColors.isKnownElement(detail.element)) {
-                                    SmallPill(
-                                        text = detail.element,
-                                        backgroundColor = accent.copy(alpha = 0.2f),
-                                        contentColor = accent,
-                                        borderColor = accent.copy(alpha = 0.55f)
-                                    )
-                                }
-                                if (detail.weapon != "Unknown" && detail.weapon.isNotBlank()) {
-                                    SmallPill(text = detail.weapon)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    repeat(detail.rarity.coerceIn(4, 5)) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Star,
-                                            contentDescription = null,
-                                            tint = if (detail.rarity >= 5) PrydwenColors.Star5 else PrydwenColors.Star4,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            if (detail.constellationName.isNotBlank() || detail.releaseDate.isNotBlank()) {
-                                Text(
-                                    text = listOfNotNull(
-                                        detail.constellationName.takeIf { it.isNotBlank() },
-                                        detail.releaseDate.takeIf { it.isNotBlank() }?.let { "Rel. $it" }
-                                    ).joinToString(" • "),
-                                    color = PrydwenColors.TextMuted,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(top = 4.dp)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 5.dp)
+                    ) {
+                        if (PrydwenColors.isKnownElement(detail.element)) {
+                            SmallPill(
+                                text = detail.element,
+                                backgroundColor = PrydwenColors.SlateElevated,
+                                contentColor = accent,
+                                borderColor = accent.copy(alpha = 0.45f)
+                            )
+                        }
+                        if (detail.weapon != "Unknown" && detail.weapon.isNotBlank()) {
+                            SmallPill(text = detail.weapon)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            repeat(detail.rarity.coerceIn(4, 5)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = if (detail.rarity >= 5) PrydwenColors.Star5 else PrydwenColors.Star4,
+                                    modifier = Modifier.size(12.dp)
                                 )
                             }
                         }
                     }
+                    if (detail.constellationName.isNotBlank() || detail.releaseDate.isNotBlank()) {
+                        Text(
+                            text = listOfNotNull(
+                                detail.constellationName.takeIf { it.isNotBlank() },
+                                detail.releaseDate.takeIf { it.isNotBlank() }?.let { "Rel. $it" }
+                            ).joinToString(" · "),
+                            color = PrydwenColors.TextMuted,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
+
+            HorizontalDivider(color = PrydwenColors.Hairline, thickness = 1.dp)
 
             // Exactly 5 tabs: Profile, Review, Build, Statistics, Team & Synergies
             ScrollableTabRow(
@@ -264,12 +281,12 @@ fun CharacterDetailScreen(
                     if (selectedTab < tabPositions.size) {
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = accent,
-                            height = 3.dp
+                            color = if (PrydwenColors.isKnownElement(detail.element)) accent else PrydwenColors.TextPrimary,
+                            height = 2.dp
                         )
                     }
                 },
-                divider = { HorizontalDivider(color = PrydwenColors.Border) }
+                divider = { HorizontalDivider(color = PrydwenColors.Border, thickness = 1.dp) }
             ) {
                 detailTabs.forEachIndexed { index, title ->
                     Tab(
@@ -278,9 +295,9 @@ fun CharacterDetailScreen(
                         text = {
                             Text(
                                 text = title,
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selectedTab == index) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
+                                color = if (selectedTab == index) PrydwenColors.TextPrimary else PrydwenColors.TextMuted,
                                 maxLines = 1
                             )
                         }
@@ -288,41 +305,10 @@ fun CharacterDetailScreen(
                 }
             }
 
-            state.statusBanner?.let { banner ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    color = PrydwenColors.SlateElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PrydwenColors.Border)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = banner,
-                            color = PrydwenColors.TextPrimary,
-                            fontSize = 12.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = onDismissBanner, modifier = Modifier.size(24.dp)) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Dismiss",
-                                tint = PrydwenColors.TextSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 when (selectedTab) {
                     0 -> item { ProfileTab(detail, accent, onSyncClick) { onOpenBrowserSync(PrydwenNetworkClient.characterUrl(detail.slug)) } }

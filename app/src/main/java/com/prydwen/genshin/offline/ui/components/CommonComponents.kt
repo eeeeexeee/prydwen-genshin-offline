@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +44,10 @@ import coil.compose.AsyncImage
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.ui.theme.PrydwenColors
 
+/**
+ * Editorial Prydwen-style portrait tile: crisp square portrait with an uncovered face,
+ * flat corner tags, subtle rarity backdrop, 2dp bottom stripe, and solid dark nameplate below.
+ */
 @Composable
 fun CharacterPortraitCard(
     entry: TierEntry,
@@ -52,13 +56,8 @@ fun CharacterPortraitCard(
     compact: Boolean = false
 ) {
     val hasElement = PrydwenColors.isKnownElement(entry.element)
-    val accent = if (hasElement) {
-        PrydwenColors.elementColor(entry.element)
-    } else if (entry.rarity >= 5) {
-        PrydwenColors.Star5
-    } else {
-        PrydwenColors.Star4
-    }
+    val rarityColor = if (entry.rarity >= 5) PrydwenColors.Star5 else PrydwenColors.Star4
+    val stripeColor = if (hasElement) PrydwenColors.elementColor(entry.element) else rarityColor
 
     val rarityGradient = if (entry.rarity >= 5) {
         Brush.verticalGradient(listOf(PrydwenColors.Star5BgTop, PrydwenColors.Star5BgBottom))
@@ -73,37 +72,25 @@ fun CharacterPortraitCard(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "?" }
 
-    val cornerRadius = if (compact) 8.dp else 12.dp
-    val cardShape = RoundedCornerShape(cornerRadius)
-    val badgePadding = if (compact) 3.dp else 5.dp
-    val scrimHeight = if (compact) 38.dp else 54.dp
+    val cardShape = RoundedCornerShape(if (compact) 4.dp else 6.dp)
+    val badgePadding = if (compact) 3.dp else 4.dp
     val nameFontSize = if (compact) 9.sp else 11.sp
-    val nameLineHeight = if (compact) 10.sp else 12.5.sp
-    val tagFontSize = if (compact) 7.5.sp else 8.5.sp
-    val conFontSize = if (compact) 7.5.sp else 9.sp
-    val newFontSize = if (compact) 7.sp else 8.5.sp
-    val dotSize = if (compact) 7.5.dp else 10.dp
-    val stripeHeight = if (compact) 2.dp else 2.5.dp
+    val namePadV = if (compact) 3.5.dp else 5.dp
+    val conFontSize = if (compact) 7.5.sp else 8.5.sp
 
     Column(
         modifier = modifier
             .clip(cardShape)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(PrydwenColors.SlateElevated)
+            .border(1.dp, PrydwenColors.Border, cardShape)
+            .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(if (compact) 0.88f else 0.86f)
-                .clip(cardShape)
+                .aspectRatio(1f)
                 .background(rarityGradient)
-                .border(
-                    width = 1.dp,
-                    color = accent.copy(alpha = 0.42f),
-                    shape = cardShape
-                )
         ) {
-            // Character portrait or clean initials fallback
             if (entry.imageUrl.isNotBlank()) {
                 AsyncImage(
                     model = entry.imageUrl,
@@ -119,38 +106,20 @@ fun CharacterPortraitCard(
                 ) {
                     Text(
                         text = initials,
-                        color = PrydwenColors.TextPrimary.copy(alpha = 0.9f),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (compact) 16.sp else 24.sp
+                        color = PrydwenColors.TextPrimary.copy(alpha = 0.85f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 15.sp else 22.sp
                     )
                 }
             }
 
-            // Soft bottom scrim for razor-sharp character name readability
+            // Flat top-left constellation tag
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(scrimHeight)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xCC090C12),
-                                Color(0xF5090C12)
-                            )
-                        )
-                    )
-            )
-
-            // Top-left Constellation pill
-            Surface(
-                modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(badgePadding),
-                color = Color(0xCC090C12),
-                shape = RoundedCornerShape(if (compact) 3.5.dp else 5.dp),
-                border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.14f))
+                    .padding(badgePadding)
+                    .background(Color(0xDE0E1014), RoundedCornerShape(2.dp))
+                    .padding(horizontal = if (compact) 3.dp else 4.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = entry.constellation,
@@ -160,89 +129,63 @@ fun CharacterPortraitCard(
                         PrydwenColors.Warning
                     },
                     fontSize = conFontSize,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(
-                        horizontal = if (compact) 3.dp else 4.dp,
-                        vertical = if (compact) 1.dp else 1.5.dp
-                    )
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = (conFontSize.value + 1f).sp
                 )
             }
 
-            // Top-right NEW badge or subtle element dot
+            // Flat top-right NEW flag or element square
             if (entry.isNew) {
-                Surface(
+                Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(badgePadding),
-                    color = PrydwenColors.NewBadge,
-                    shape = RoundedCornerShape(if (compact) 3.5.dp else 5.dp)
+                        .padding(badgePadding)
+                        .background(PrydwenColors.NewBadge, RoundedCornerShape(2.dp))
+                        .padding(horizontal = if (compact) 2.5.dp else 3.5.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = "NEW",
-                        color = Color(0xFF041C14),
-                        fontSize = newFontSize,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(
-                            horizontal = if (compact) 2.5.dp else 4.dp,
-                            vertical = if (compact) 1.dp else 1.5.dp
-                        )
+                        color = Color.White,
+                        fontSize = if (compact) 6.5.sp else 7.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = if (compact) 7.5.sp else 8.5.sp
                     )
                 }
             } else if (hasElement) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(if (compact) 4.dp else 6.dp)
-                        .size(dotSize)
-                        .clip(CircleShape)
-                        .background(accent)
-                        .border(1.dp, Color(0xCC090C12), CircleShape)
+                        .padding(if (compact) 3.5.dp else 4.5.dp)
+                        .size(if (compact) 6.5.dp else 8.dp)
+                        .background(stripeColor, RoundedCornerShape(1.5.dp))
+                        .border(0.75.dp, Color(0xCC0E1014), RoundedCornerShape(1.5.dp))
                 )
             }
-
-            // Character name inside bottom scrim
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = if (compact) 3.dp else 5.dp,
-                        vertical = if (compact) 4.dp else 6.dp
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = entry.name,
-                    color = Color.White,
-                    fontSize = nameFontSize,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = nameLineHeight,
-                    textAlign = TextAlign.Center,
-                    maxLines = if (compact) 1 else 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val firstTag = entry.tags.firstOrNull()
-                if (!firstTag.isNullOrBlank() && !compact) {
-                    Text(
-                        text = firstTag,
-                        color = PrydwenColors.TextSecondary.copy(alpha = 0.9f),
-                        fontSize = tagFontSize,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Slim bottom elemental / rarity accent stripe
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(stripeHeight)
-                    .background(accent)
-            )
         }
+
+        // Crisp 2dp elemental/rarity divider bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(stripeColor)
+        )
+
+        // Solid dark nameplate (never covers character face)
+        Text(
+            text = entry.name,
+            color = PrydwenColors.TextPrimary,
+            fontSize = nameFontSize,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = (nameFontSize.value + 1.5f).sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(PrydwenColors.SlateElevated)
+                .padding(horizontal = 3.dp, vertical = namePadV)
+        )
     }
 }
 
@@ -274,12 +217,14 @@ fun CharacterAvatar(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "?" }
 
+    val shape = RoundedCornerShape(6.dp)
+
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
             .background(rarityBg)
-            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
+            .border(1.dp, PrydwenColors.Border, shape),
         contentAlignment = Alignment.Center
     ) {
         if (imageUrl.isNotBlank()) {
@@ -288,9 +233,7 @@ fun CharacterAvatar(
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                modifier = Modifier
-                    .size(size)
-                    .clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             Text(
@@ -300,36 +243,35 @@ fun CharacterAvatar(
                 fontSize = (size.value * 0.34f).sp
             )
         }
-        if (hasElement) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(3.dp)
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(accent)
-                    .border(1.2.dp, PrydwenColors.ObsidianBg, CircleShape)
-            )
-        }
+        // Subtle 2.5dp bottom rarity/element edge bar
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(2.5.dp)
+                .background(accent)
+        )
     }
 }
 
+/**
+ * Solid matte tier block (no neon glow or outline capsule).
+ */
 @Composable
 fun TierBadge(tier: String, modifier: Modifier = Modifier) {
     val color = PrydwenColors.tierColor(tier)
-    Surface(
-        modifier = modifier,
-        color = color.copy(alpha = 0.2f),
-        shape = RoundedCornerShape(7.dp),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.7f))
+    Box(
+        modifier = modifier
+            .background(color, RoundedCornerShape(3.dp))
+            .padding(horizontal = 9.dp, vertical = 3.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = tier,
-            color = color,
-            fontWeight = FontWeight.Black,
-            fontSize = 14.sp,
-            letterSpacing = 0.4.sp,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+            color = Color.White,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 12.5.sp,
+            letterSpacing = 0.3.sp
         )
     }
 }
@@ -343,14 +285,14 @@ fun SmallPill(
 ) {
     Surface(
         color = backgroundColor,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(4.dp),
         border = BorderStroke(1.dp, borderColor)
     ) {
         Text(
             text = text,
             color = contentColor,
             fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -387,15 +329,15 @@ fun StatBarRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
                 .background(PrydwenColors.ObsidianBg)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(ratio.coerceIn(0.05f, 1f))
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(accent)
             )
         }
@@ -408,30 +350,36 @@ fun SectionCard(
     accent: Color = PrydwenColors.Accent,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PrydwenColors.SlateSurface,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, PrydwenColors.Border)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(PrydwenColors.SlateSurface)
+            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(6.dp))
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .width(3.dp)
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(accent)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
-                    color = PrydwenColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(2.5.dp)
+                    .height(12.dp)
+                    .background(accent)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = title.uppercase(),
+                color = PrydwenColors.TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                letterSpacing = 0.6.sp
+            )
+        }
+        HorizontalDivider(color = PrydwenColors.Hairline, thickness = 1.dp)
+        Box(modifier = Modifier.padding(12.dp)) {
             content()
         }
     }
@@ -445,6 +393,7 @@ fun VerificationRequiredDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(8.dp),
         containerColor = PrydwenColors.SlateSurface,
         titleContentColor = PrydwenColors.TextPrimary,
         textContentColor = PrydwenColors.TextSecondary,
@@ -455,14 +404,15 @@ fun VerificationRequiredDialog(
                 tint = PrydwenColors.Warning
             )
         },
-        title = { Text("Browser verification required", fontWeight = FontWeight.Bold) },
+        title = { Text("Browser verification required", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         text = { Text(message, fontSize = 13.sp, lineHeight = 19.sp) },
         confirmButton = {
             Button(
                 onClick = onOpenBrowser,
+                shape = RoundedCornerShape(5.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PrydwenColors.Accent)
             ) {
-                Text("Open Browser View", color = Color(0xFF0A1020), fontWeight = FontWeight.Bold)
+                Text("Open Browser View", color = PrydwenColors.ObsidianBg, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
