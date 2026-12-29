@@ -88,6 +88,7 @@ private val elements = listOf("Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cr
 fun TierListScreen(
     state: TierListUiState,
     onSelectMode: (TierListMode) -> Unit,
+    onSelectBoss: (String) -> Unit,
     onSearchChange: (String) -> Unit,
     onToggleElement: (String) -> Unit,
     onToggleRarity: (Int) -> Unit,
@@ -219,6 +220,53 @@ fun TierListScreen(
                     }
                 }
                 HorizontalDivider(color = PrydwenColors.Border, thickness = 1.dp)
+
+                // When Stygian Onslaught is active, show the 3-boss selector strip
+                if (state.selectedMode == TierListMode.STYGIAN_ONSLAUGHT && state.stygianBosses.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF101318))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        state.stygianBosses.forEachIndexed { idx, boss ->
+                            val isBossSelected = boss.key == state.selectedBossKey
+                            val bossShape = RoundedCornerShape(4.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(bossShape)
+                                    .background(if (isBossSelected) PrydwenColors.AccentDim else PrydwenColors.SlateSurface)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isBossSelected) PrydwenColors.Accent.copy(alpha = 0.7f) else PrydwenColors.Border,
+                                        shape = bossShape
+                                    )
+                                    .clickable { onSelectBoss(boss.key) }
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "0${idx + 1} · ${if (boss.entryCount > 0) "${boss.entryCount}" else "—"}",
+                                    color = if (isBossSelected) PrydwenColors.Accent else PrydwenColors.TextMuted,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = boss.name,
+                                    color = if (isBossSelected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (isBossSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = PrydwenColors.Border, thickness = 1.dp)
+                }
             }
         }
     ) { padding ->
@@ -313,8 +361,14 @@ fun TierListScreen(
             }
 
             if (state.filteredEntries.isEmpty()) {
+                val activeBossName = if (state.selectedMode == TierListMode.STYGIAN_ONSLAUGHT) {
+                    state.stygianBosses.firstOrNull { it.key == state.selectedBossKey }?.name
+                } else {
+                    null
+                }
                 EmptyTierListState(
                     mode = state.selectedMode,
+                    bossName = activeBossName,
                     hasAnyData = state.entries.isNotEmpty(),
                     onResetFilters = onResetFilters,
                     onSyncClick = onSyncClick,
@@ -596,11 +650,13 @@ private fun RoleColumn(
 @Composable
 private fun EmptyTierListState(
     mode: TierListMode,
+    bossName: String?,
     hasAnyData: Boolean,
     onResetFilters: () -> Unit,
     onSyncClick: () -> Unit,
     onOpenBrowserSync: () -> Unit
 ) {
+    val label = bossName?.takeIf { it.isNotBlank() } ?: mode.label
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -616,7 +672,7 @@ private fun EmptyTierListState(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = if (hasAnyData) "No matching characters" else "${mode.label} not synced yet",
+            text = if (hasAnyData) "No matching characters" else "$label not synced yet",
             color = PrydwenColors.TextPrimary,
             fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp
@@ -625,8 +681,10 @@ private fun EmptyTierListState(
         Text(
             text = if (hasAnyData) {
                 "Clear your filters or search query."
+            } else if (mode == TierListMode.STYGIAN_ONSLAUGHT) {
+                "Sync from Prydwen or open Browser View to select each of the 3 bosses and save them offline one by one."
             } else {
-                "Sync from Prydwen to cache ${mode.label} offline, or open Browser View if verification is requested."
+                "Sync from Prydwen to cache $label offline, or open Browser View if verification is requested."
             },
             color = PrydwenColors.TextSecondary,
             fontSize = 13.sp,

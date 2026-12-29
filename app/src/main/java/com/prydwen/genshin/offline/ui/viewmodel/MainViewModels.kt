@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.prydwen.genshin.offline.data.local.SyncMetaEntity
 import com.prydwen.genshin.offline.data.model.CharacterDetail
+import com.prydwen.genshin.offline.data.model.StygianBoss
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.data.repository.PrydwenRepository
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
 
 data class TierListUiState(
     val selectedMode: TierListMode = TierListMode.OVERALL,
+    val stygianBosses: List<StygianBoss> = emptyList(),
+    val selectedBossKey: String = "shellspinner",
     val entries: List<TierEntry> = emptyList(),
     val filteredEntries: List<TierEntry> = emptyList(),
     val searchQuery: String = "",
@@ -36,6 +39,7 @@ data class TierListUiState(
 class TierListViewModel(private val repository: PrydwenRepository) : ViewModel() {
 
     private val _selectedMode = MutableStateFlow(TierListMode.OVERALL)
+    private val _selectedBossKey = MutableStateFlow(PrydwenRepository.DEFAULT_STYGIAN_BOSSES.first().first)
     private val _searchQuery = MutableStateFlow("")
     private val _selectedElement = MutableStateFlow<String?>(null)
     private val _selectedRarity = MutableStateFlow<Int?>(null)
@@ -44,38 +48,53 @@ class TierListViewModel(private val repository: PrydwenRepository) : ViewModel()
     private val _verificationUrl = MutableStateFlow<String?>(null)
     private val _verificationMessage = MutableStateFlow<String?>(null)
 
-    private val modeEntries = _selectedMode.flatMapLatest { repository.observeTierList(it) }
+    private val stygianBossesFlow = repository.observeStygianBosses()
+    private val modeEntries = combine(_selectedMode, _selectedBossKey) { mode, bossKey -> mode to bossKey }
+        .flatMapLatest { (mode, bossKey) -> repository.observeTierListForBoss(mode, bossKey) }
     private val modeMeta = _selectedMode.flatMapLatest { repository.observeSyncMeta(it) }
 
     val uiState: StateFlow<TierListUiState> = combine(
-        combine(_selectedMode, modeEntries, _searchQuery, _selectedElement, _selectedRarity) { mode, entries, query, element, rarity ->
-            val filtered = entries.filter { item ->
-                val matchesQuery = query.isBlank() ||
-                    item.name.contains(query, ignoreCase = true) ||
-                    item.tags.any { it.contains(query, ignoreCase = true) }
-                val matchesElement = element == null || item.element.equals(element, ignoreCase = true)
-                val matchesRarity = rarity == null || item.rarity == rarity
-                matchesQuery && matchesElement && matchesRarity
-            }
-            TierListUiState(
-                selectedMode = mode,
-                entries = entries,
-                filteredEntries = filtered,
-                searchQuery = query,
-                selectedElement = element,
-                selectedRarity = rarity
-            )
+        combine(_selectedMode, _selectedBossKey, modeEntries, _searchQuery, _selectedElement) { mode, bossKey, entries, query, element ->
+            Triple(Triple(mode, bossKey, entries), query, element)
         },
-        combine(modeMeta, _isSyncing, _statusBanner, _verificationUrl, _verificationMessage) { meta, syncing, banner, vUrl, vMsg ->
-            arrayOf(meta, syncing, banner, vUrl, vMsg)
+        combine(_selectedRarity, stygianBossesFlow, modeMeta, _isSyncing, _statusBanner) { rarity, bosses, meta, syncing, banner ->
+            arrayOf(rarity, bosses, meta, syncing, banner)
+        },
+        combine(_verificationUrl, _verificationMessage) { vUrl, vMsg -> vUrl to vMsg }
+    ) { part1, part2, vPair ->
+        val (mode, bossKey, entries) = part1.first
+        val query = part1.second
+        val element = part1.third
+        val rarity = part2[0] as Int?
+        @Suppress("UNCHECKED_CAST")
+        val bosses = part2[1] as List<StygianBoss>
+        val meta = part2[2] as SyncMetaEntity?
+        val syncing = part2[3] as Boolean
+        val banner = part2[4] as String?
+
+        val filtered = entries.filter { item ->
+            val matchesQuery = query.isBlank() ||
+                item.name.contains(query, ignoreCase = true) ||
+                item.tags.any { it.contains(query, ignoreCase = true) }
+            val matchesElement = element == null || item.element.equals(element, ignoreCase = true)
+            val matchesRarity = rarity == null || item.rarity == rarity
+            matchesQuery && matchesElement && matchesRarity
         }
-    ) { base, extras ->
-        base.copy(
-            syncMeta = extras[0] as SyncMetaEntity?,
-            isSyncing = extras[1] as Boolean,
-            statusBanner = extras[2] as String?,
-            verificationPromptUrl = extras[3] as String?,
-            verificationPromptMessage = extras[4] as String?
+
+        TierListUiState(
+            selectedMode = mode,
+            stygianBosses = bosses,
+            selectedBossKey = bossKey,
+            entries = entries,
+            filteredEntries = filtered,
+            searchQuery = query,
+            selectedElement = element,
+            selectedRarity = rarity,
+            syncMeta = meta,
+            isSyncing = syncing,
+            statusBanner = banner,
+            verificationPromptUrl = vPair.first,
+            verificationPromptMessage = vPair.second
         )
     }.stateIn(
         scope = viewModelScope,
@@ -89,6 +108,11 @@ class TierListViewModel(private val repository: PrydwenRepository) : ViewModel()
 
     fun selectMode(mode: TierListMode) {
         _selectedMode.value = mode
+        _statusBanner.value = null
+    }
+
+    fun selectBoss(bossKey: String) {
+        _selectedBossKey.value = bossKey
         _statusBanner.value = null
     }
 
@@ -113,10 +137,12 @@ class TierListViewModel(private val repository: PrydwenRepository) : ViewModel()
     fun syncCurrentMode() {
         if (_isSyncing.value) return
         val mode = _selectedMode.value
+        val bossKey = if (mode == TierListMode.STYGIAN_ONSLAUGHT) _selectedBossKey.value else ""
+        val bossName = uiState.value.stygianBosses.firstOrNull { it.key == bossKey }?.name.orEmpty()
         viewModelScope.launch {
             _isSyncing.value = true
             _statusBanner.value = null
-            when (val outcome = repository.syncTierList(mode)) {
+            when (val outcome = repository.syncTierList(mode, bossKey, bossName)) {
                 is SyncOutcome.Success -> _statusBanner.value = outcome.message
                 is SyncOutcome.VerificationRequired -> {
                     _verificationUrl.value = outcome.url
@@ -137,15 +163,25 @@ class TierListViewModel(private val repository: PrydwenRepository) : ViewModel()
         _statusBanner.value = null
     }
 
-    fun importHtmlFromBrowser(html: String) {
+    fun importHtmlFromBrowser(
+        html: String,
+        preferredBossKey: String = "",
+        onResult: ((String) -> Unit)? = null
+    ) {
         val mode = _selectedMode.value
+        val bossKey = preferredBossKey.ifBlank {
+            if (mode == TierListMode.STYGIAN_ONSLAUGHT) _selectedBossKey.value else ""
+        }
+        val bossName = uiState.value.stygianBosses.firstOrNull { it.key == bossKey }?.name.orEmpty()
         viewModelScope.launch {
             _isSyncing.value = true
-            when (val outcome = repository.importTierListHtml(html, mode)) {
-                is SyncOutcome.Success -> _statusBanner.value = outcome.message
-                is SyncOutcome.Failure -> _statusBanner.value = outcome.message
-                is SyncOutcome.VerificationRequired -> _statusBanner.value = outcome.message
+            val msg = when (val outcome = repository.importTierListHtml(html, mode, bossKey, bossName)) {
+                is SyncOutcome.Success -> outcome.message
+                is SyncOutcome.Failure -> outcome.message
+                is SyncOutcome.VerificationRequired -> outcome.message
             }
+            _statusBanner.value = msg
+            onResult?.invoke(msg)
             _isSyncing.value = false
         }
     }
@@ -180,7 +216,8 @@ class CharacterDetailViewModel(
             _uiState.value = _uiState.value.copy(detail = stub)
             repository.observeCharacter(slug).collect { cached ->
                 if (cached != null) {
-                    _uiState.value = _uiState.value.copy(detail = cached)
+                    val refreshed = repository.getOrCreateStubCharacter(slug)
+                    _uiState.value = _uiState.value.copy(detail = refreshed)
                 }
             }
         }

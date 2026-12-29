@@ -21,7 +21,17 @@ data class TierEntry(
     val constellation: String = "C0",
     val tags: List<String> = emptyList(),
     val isNew: Boolean = false,
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val bossKey: String = "",
+    val bossName: String = ""
+)
+
+@Serializable
+data class StygianBoss(
+    val key: String,
+    val name: String,
+    val entryCount: Int = 0,
+    val lastUpdatedText: String = ""
 )
 
 @Serializable
@@ -113,6 +123,7 @@ data class BuildData(
 data class StatisticsData(
     val overallTier: String = "—",
     val stygianTier: String = "—",
+    val stygianBossTiers: List<StatEntry> = emptyList(),
     val roleSummary: String = "",
     val statBars: List<StatEntry> = emptyList(),
     val endgameNotes: List<String> = emptyList(),

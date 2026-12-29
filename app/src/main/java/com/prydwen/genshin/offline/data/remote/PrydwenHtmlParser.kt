@@ -24,6 +24,8 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 data class ParsedTierListResult(
+    val detectedMode: TierListMode,
+    val bossLists: Map<String, Pair<String, List<TierEntry>>>,
     val entries: List<TierEntry>,
     val patchVersion: String,
     val lastUpdatedLabel: String
@@ -42,7 +44,19 @@ object PrydwenHtmlParser {
         "Sustain"
     )
 
-    fun parseTierListHtml(html: String, defaultMode: TierListMode = TierListMode.OVERALL): ParsedTierListResult {
+    // Known Stygian Onslaught boss aliases (v7.3); dynamic detection also handles future rotations.
+    private val knownBossAliases = listOf(
+        Triple("shellspinner", "Shellspinner", listOf("chimeric shellspinner", "shellspinner")),
+        Triple("guardian-blade", "Guardian Blade", listOf("guardian blade of drifting snow", "guardian blade")),
+        Triple("glacial-wolf", "Glacial Wolf", listOf("battle-hardened glacial wolf", "glacial wolf"))
+    )
+
+    fun parseTierListHtml(
+        html: String,
+        defaultMode: TierListMode = TierListMode.OVERALL,
+        preferredBossKey: String = "",
+        preferredBossName: String = ""
+    ): ParsedTierListResult {
         val doc = Jsoup.parse(html)
         val bodyText = doc.body().text()
 
@@ -60,10 +74,21 @@ object PrydwenHtmlParser {
             else -> defaultMode
         }
 
-        val entries = mutableListOf<TierEntry>()
+        val fallbackBoss = if (detectedMode == TierListMode.STYGIAN_ONSLAUGHT) {
+            if (preferredBossKey.isNotBlank()) {
+                preferredBossKey to preferredBossName.ifBlank { formatBossDisplay(preferredBossKey) }
+            } else {
+                detectActiveBoss(doc, bodyText) ?: ("boss-1" to "Boss 1")
+            }
+        } else {
+            "" to ""
+        }
+
+        val bossBuckets = linkedMapOf<String, Pair<String, MutableList<TierEntry>>>()
         val seenKeys = mutableSetOf<String>()
 
-        // Walk DOM in document order, tracking active tier & role headings when scanning character links.
+        var currentBossKey = fallbackBoss.first
+        var currentBossName = fallbackBoss.second
         var currentTier = ""
         var currentRole = "On-Field DPS"
         val elements = doc.select("h1, h2, h3, h4, h5, div, span, a[href*='/genshin-impact/characters/']")
@@ -71,6 +96,19 @@ object PrydwenHtmlParser {
         for (el in elements) {
             if (el.tagName() != "a") {
                 val ownText = el.ownText().trim()
+                if (ownText.isBlank()) continue
+
+                // In Stygian Onslaught, detect boss section headers to split multiple boss boards automatically.
+                if (detectedMode == TierListMode.STYGIAN_ONSLAUGHT && el.tagName() in setOf("h2", "h3", "h4", "h5")) {
+                    matchKnownBoss(ownText)?.let { (bKey, bName) ->
+                        if (bKey != currentBossKey) {
+                            currentBossKey = bKey
+                            currentBossName = bName
+                            currentTier = ""
+                        }
+                    }
+                }
+
                 val matchedTier = tierOrder.firstOrNull { ownText.equals(it, ignoreCase = true) }
                 if (matchedTier != null) {
                     currentTier = matchedTier
@@ -91,7 +129,7 @@ object PrydwenHtmlParser {
                 val slug = slugMatch.groupValues[1]
                 if (slug.isBlank() || currentTier.isBlank()) continue
 
-                val dedupeKey = "${detectedMode.id}|$currentTier|$currentRole|$slug"
+                val dedupeKey = "${detectedMode.id}|$currentBossKey|$currentTier|$currentRole|$slug"
                 if (!seenKeys.add(dedupeKey)) continue
 
                 val cardText = el.text().trim()
@@ -145,7 +183,7 @@ object PrydwenHtmlParser {
                     else -> 5
                 }
 
-                entries += TierEntry(
+                val entry = TierEntry(
                     mode = detectedMode.id,
                     tier = currentTier,
                     role = currentRole,
@@ -157,17 +195,70 @@ object PrydwenHtmlParser {
                     constellation = constellation,
                     tags = tags,
                     isNew = isNew,
-                    imageUrl = imgUrl
+                    imageUrl = imgUrl,
+                    bossKey = currentBossKey,
+                    bossName = currentBossName
                 )
+                val bucket = bossBuckets.getOrPut(currentBossKey) {
+                    currentBossName to mutableListOf()
+                }
+                bucket.second += entry
             }
         }
 
+        val immutableBossLists = bossBuckets.mapValues { (_, pair) -> pair.first to pair.second.toList() }
+        val flatEntries = immutableBossLists.values.flatMap { it.second }
+
         return ParsedTierListResult(
-            entries = entries,
+            detectedMode = detectedMode,
+            bossLists = immutableBossLists,
+            entries = flatEntries,
             patchVersion = patchVersion,
             lastUpdatedLabel = lastUpdated
         )
     }
+
+    private fun detectActiveBoss(doc: Document, bodyText: String): Pair<String, String>? {
+        // 1. Check active tab/button elements first (works across future patch rotations too).
+        val activeSelectors = doc.select(
+            "button[aria-selected=true], button[data-state=active], [role=tab][aria-selected=true], button.active, a.active"
+        )
+        for (el in activeSelectors) {
+            val txt = el.text().trim()
+            if (txt.isBlank()) continue
+            matchKnownBoss(txt)?.let { return it }
+        }
+
+        // 2. Check heading text like "Tier List (Stygian Onslaught - Guardian Blade)".
+        Regex("""Stygian Onslaught\s*[-–—:(]\s*([A-Za-z0-9 '\-]+)""")
+            .find(bodyText)?.groupValues?.getOrNull(1)?.trim()?.let { candidate ->
+                matchKnownBoss(candidate)?.let { return it }
+                if (candidate.length in 3..40 &&
+                    !candidate.equals("7.3", ignoreCase = true) &&
+                    !Regex("""^\d+(\.\d+)?$""").matches(candidate)
+                ) {
+                    return candidate.toCharacterSlug() to candidate
+                }
+            }
+
+        // 3. Check page headings directly.
+        for (h in doc.select("h2, h3, h4")) {
+            matchKnownBoss(h.text())?.let { return it }
+        }
+
+        return null
+    }
+
+    private fun matchKnownBoss(text: String): Pair<String, String>? {
+        val lower = text.lowercase()
+        for ((key, display, aliases) in knownBossAliases) {
+            if (aliases.any { lower.contains(it) }) return key to display
+        }
+        return null
+    }
+
+    private fun formatBossDisplay(key: String): String =
+        key.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
 
     fun parseCharacterHtml(
         slug: String,

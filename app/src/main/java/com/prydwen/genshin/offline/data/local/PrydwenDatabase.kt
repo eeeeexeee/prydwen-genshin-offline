@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tier_list_entries")
@@ -27,6 +29,15 @@ data class TierListEntryEntity(
     val tagsCsv: String,
     val isNew: Boolean,
     val imageUrl: String,
+    val updatedAt: Long,
+    val bossKey: String = "",
+    val bossName: String = ""
+)
+
+data class BossSummaryRow(
+    val bossKey: String,
+    val bossName: String,
+    val entryCount: Int,
     val updatedAt: Long
 )
 
@@ -68,6 +79,12 @@ interface PrydwenDao {
     @Query("SELECT * FROM tier_list_entries WHERE mode = :mode")
     fun observeTierList(mode: String): Flow<List<TierListEntryEntity>>
 
+    @Query("SELECT * FROM tier_list_entries WHERE mode = :mode AND bossKey = :bossKey")
+    fun observeTierListForBoss(mode: String, bossKey: String): Flow<List<TierListEntryEntity>>
+
+    @Query("SELECT bossKey, bossName, COUNT(*) AS entryCount, MAX(updatedAt) AS updatedAt FROM tier_list_entries WHERE mode = 'stygian_onslaught' AND bossKey != '' GROUP BY bossKey ORDER BY updatedAt ASC")
+    fun observeStygianBossSummaries(): Flow<List<BossSummaryRow>>
+
     @Query("SELECT * FROM tier_list_entries WHERE mode = :mode")
     suspend fun getTierList(mode: String): List<TierListEntryEntity>
 
@@ -79,6 +96,9 @@ interface PrydwenDao {
 
     @Query("DELETE FROM tier_list_entries WHERE mode = :mode")
     suspend fun clearMode(mode: String)
+
+    @Query("DELETE FROM tier_list_entries WHERE mode = :mode AND bossKey = :bossKey")
+    suspend fun clearModeAndBoss(mode: String, bossKey: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTierEntries(entries: List<TierListEntryEntity>)
@@ -114,13 +134,20 @@ interface PrydwenDao {
         CharacterDetailEntity::class,
         SyncMetaEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class PrydwenDatabase : RoomDatabase() {
     abstract fun dao(): PrydwenDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tier_list_entries ADD COLUMN bossKey TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tier_list_entries ADD COLUMN bossName TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: PrydwenDatabase? = null
 
@@ -131,6 +158,7 @@ abstract class PrydwenDatabase : RoomDatabase() {
                     PrydwenDatabase::class.java,
                     "prydwen_genshin_offline.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

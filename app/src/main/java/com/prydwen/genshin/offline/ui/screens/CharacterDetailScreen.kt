@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -660,33 +661,70 @@ private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
     val stats = detail.statistics
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(title = "Tier Placement Summary", accent = accent) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    color = PrydwenColors.SlateElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PrydwenColors.Border)
+            if (stats.stygianBossTiers.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("OVERALL", color = PrydwenColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        TierBadge(tier = stats.overallTier)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        stats.stygianBossTiers.forEach { boss ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                    .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = boss.label.uppercase(),
+                                    color = PrydwenColors.TextMuted,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                TierBadge(tier = boss.value)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                            .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("OVERALL", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(6.dp))
                         TierBadge(tier = stats.overallTier)
                     }
-                }
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    color = PrydwenColors.SlateElevated,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, PrydwenColors.Border)
-                ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                            .padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("STYGIAN ONSLAUGHT", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)

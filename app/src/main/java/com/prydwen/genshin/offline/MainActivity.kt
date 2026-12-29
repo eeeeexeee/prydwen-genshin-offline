@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -14,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.ui.screens.BrowserSyncScreen
 import com.prydwen.genshin.offline.ui.screens.CharacterDetailScreen
 import com.prydwen.genshin.offline.ui.screens.TierListScreen
@@ -53,6 +57,7 @@ class MainActivity : ComponentActivity() {
                         TierListScreen(
                             state = state,
                             onSelectMode = vm::selectMode,
+                            onSelectBoss = vm::selectBoss,
                             onSearchChange = vm::updateSearch,
                             onToggleElement = vm::toggleElement,
                             onToggleRarity = vm::toggleRarity,
@@ -63,7 +68,11 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate("character/${Uri.encode(slug)}")
                             },
                             onOpenBrowserSync = { url ->
-                                navController.navigate("browser_sync?url=${Uri.encode(url)}")
+                                val multi = state.selectedMode == TierListMode.STYGIAN_ONSLAUGHT
+                                val bossKey = if (multi) state.selectedBossKey else ""
+                                navController.navigate(
+                                    "browser_sync?url=${Uri.encode(url)}&multi=$multi&boss=${Uri.encode(bossKey)}"
+                                )
                             },
                             onDismissVerification = vm::dismissVerificationPrompt
                         )
@@ -100,27 +109,60 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate("character/${Uri.encode(teammateSlug)}")
                             },
                             onOpenBrowserSync = { url ->
-                                navController.navigate("browser_sync?url=${Uri.encode(url)}")
+                                navController.navigate("browser_sync?url=${Uri.encode(url)}&multi=false&boss=")
                             },
                             onDismissVerification = vm::dismissVerificationPrompt
                         )
                     }
 
                     composable(
-                        route = "browser_sync?url={url}",
-                        arguments = listOf(navArgument("url") { type = NavType.StringType })
+                        route = "browser_sync?url={url}&multi={multi}&boss={boss}",
+                        arguments = listOf(
+                            navArgument("url") { type = NavType.StringType },
+                            navArgument("multi") { type = NavType.BoolType; defaultValue = false },
+                            navArgument("boss") { type = NavType.StringType; defaultValue = "" }
+                        )
                     ) { backStackEntry ->
                         val url = backStackEntry.arguments?.getString("url").orEmpty()
-                        BrowserSyncScreen(
-                            url = url,
-                            onBack = { navController.popBackStack() },
-                            onSaveHtml = { html ->
-                                navController.previousBackStackEntry
-                                    ?.savedStateHandle
-                                    ?.set("imported_html", html)
-                                navController.popBackStack()
+                        val isMulti = backStackEntry.arguments?.getBoolean("multi") ?: false
+                        val initialBoss = backStackEntry.arguments?.getString("boss").orEmpty()
+
+                        if (isMulti) {
+                            val tierEntry = remember(backStackEntry) {
+                                navController.getBackStackEntry("tier_list")
                             }
-                        )
+                            val tierVm: TierListViewModel = viewModel(
+                                viewModelStoreOwner = tierEntry,
+                                factory = TierListViewModel.Factory(repository)
+                            )
+                            val tierState by tierVm.uiState.collectAsStateWithLifecycle()
+                            var toast by remember { mutableStateOf<String?>(null) }
+
+                            BrowserSyncScreen(
+                                url = url,
+                                multiSaveBosses = tierState.stygianBosses,
+                                initialBossKey = initialBoss,
+                                statusToast = toast,
+                                onClearToast = { toast = null },
+                                onBack = { navController.popBackStack() },
+                                onSaveHtml = { html, bossKey ->
+                                    tierVm.importHtmlFromBrowser(html, bossKey) { message ->
+                                        toast = message
+                                    }
+                                }
+                            )
+                        } else {
+                            BrowserSyncScreen(
+                                url = url,
+                                onBack = { navController.popBackStack() },
+                                onSaveHtml = { html, _ ->
+                                    navController.previousBackStackEntry
+                                        ?.savedStateHandle
+                                        ?.set("imported_html", html)
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
                     }
                 }
             }
