@@ -347,7 +347,7 @@ fun TierListScreen(
                     ) {
                         ElementIconBadge(
                             element = el,
-                            size = 13.dp,
+                            size = 14.dp,
                             withBackdrop = false
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -396,7 +396,7 @@ fun TierListScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 20.dp),
+                    contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(groupedByTier, key = { it.first }) { (tier, tierItems) ->
@@ -452,8 +452,8 @@ private fun TierMatrixBlock(
     val subtitle = PrydwenColors.tierSubtitle(tier)
     val blockShape = RoundedCornerShape(6.dp)
     val maxCardWidth = settings.cardWidthDp.dp
-    val cellGap = 4.dp
-    val colPadding = 4.dp
+    val cellGap = 3.dp
+    val colPadding = 3.dp
 
     BoxWithConstraints(
         modifier = Modifier
@@ -463,12 +463,19 @@ private fun TierMatrixBlock(
             .border(1.dp, PrydwenColors.Border, blockShape)
     ) {
         val isNarrow = settings.compactRoleHeaders || maxWidth < 460.dp
-        val colInnerWidth = ((maxWidth - 2.dp) / 3f) - (colPadding * 2)
-        val cardsPerCol = ((colInnerWidth + cellGap) / (maxCardWidth + cellGap))
+        // Account for 1dp outer border on left+right (2dp) plus two 1dp VerticalDividers (2dp)
+        val colInnerWidth = ((maxWidth - 4.dp) / 3f) - (colPadding * 2)
+        val autoCardsPerCol = ((colInnerWidth + cellGap + 0.5.dp) / (maxCardWidth + cellGap))
             .toInt()
             .coerceAtLeast(1)
-        val computedCardWidth = ((colInnerWidth - (cellGap * (cardsPerCol - 1))) / cardsPerCol)
-            .coerceAtMost(maxCardWidth)
+        val cardsPerCol = if (settings.cardsPerRoleColumn > 0) {
+            settings.cardsPerRoleColumn
+        } else {
+            autoCardsPerCol
+        }
+        val slotWidth = ((colInnerWidth - (cellGap * (cardsPerCol - 1))) / cardsPerCol)
+            .coerceAtLeast(24.dp)
+        val computedCardWidth = slotWidth.coerceAtMost(maxCardWidth)
 
         Column(modifier = Modifier.fillMaxWidth()) {
             // Flat integrated tier header row
@@ -608,6 +615,7 @@ private fun TierMatrixBlock(
                                     entry = entry,
                                     onClick = { onCharacterClick(entry.slug) },
                                     compact = true,
+                                    cardWidthHint = computedCardWidth,
                                     showConstellation = settings.showConstellationBadge,
                                     showElementIcon = settings.showElementIcon,
                                     showNameplate = settings.showNameplate,
@@ -650,18 +658,19 @@ private fun RoleColumn(
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(cellGap),
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         items.chunked(cardsPerRow).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.Start)
+                horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.CenterHorizontally)
             ) {
                 rowItems.forEach { entry ->
                     CharacterPortraitCard(
                         entry = entry,
                         onClick = { onCharacterClick(entry.slug) },
                         compact = true,
+                        cardWidthHint = cardWidth,
                         showConstellation = settings.showConstellationBadge,
                         showElementIcon = settings.showElementIcon,
                         showNameplate = settings.showNameplate,

@@ -192,6 +192,7 @@ fun SettingsScreen(
                                 entry = previewEntry,
                                 onClick = {},
                                 compact = true,
+                                cardWidthHint = settings.cardWidthDp.dp,
                                 showConstellation = settings.showConstellationBadge,
                                 showElementIcon = settings.showElementIcon,
                                 showNameplate = settings.showNameplate,
@@ -231,8 +232,47 @@ fun SettingsScreen(
                                 inactiveTrackColor = PrydwenColors.Border
                             )
                         )
+
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Limits card growth on tablets so more characters fit cleanly inside each DPS / Support / Sustain column.",
+                            text = "Cards per role column",
+                            color = PrydwenColors.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(0 to "Auto", 1 to "1", 2 to "2", 3 to "3").forEach { (value, label) ->
+                                val selected = settings.cardsPerRoleColumn == value
+                                val shape = RoundedCornerShape(4.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(shape)
+                                        .background(if (selected) PrydwenColors.AccentDim else PrydwenColors.SlateElevated)
+                                        .border(
+                                            1.dp,
+                                            if (selected) PrydwenColors.Accent else PrydwenColors.Border,
+                                            shape
+                                        )
+                                        .clickable { onUpdateSettings { it.copy(cardsPerRoleColumn = value) } }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "Auto packs as many cards as fit inside each DPS / Support / Sustain column while capping card growth on large tablets. Pick 2 or 3 to force tighter columns.",
                             color = PrydwenColors.TextMuted,
                             fontSize = 11.sp,
                             lineHeight = 15.sp
@@ -376,7 +416,7 @@ fun SettingsScreen(
 
             item {
                 Text(
-                    text = "Prydwen Genshin v1.5.0 · Offline-first · No ads, logins, or telemetry.",
+                    text = "Prydwen Genshin v1.6.0 · Offline-first · No ads, logins, or telemetry.",
                     color = PrydwenColors.TextMuted,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(vertical = 4.dp)

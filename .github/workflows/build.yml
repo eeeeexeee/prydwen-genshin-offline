@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    name: Assemble Debug APK
+    name: Assemble Signed APK
     runs-on: ubuntu-latest
 
     steps:
@@ -39,37 +39,67 @@ jobs:
         with:
           gradle-version: "8.8"
 
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Decode persistent signing keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KS_FILE="$RUNNER_TEMP/prydwen-signing.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS_FILE"
+            echo "ANDROID_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "mode=persistent" >> "$GITHUB_OUTPUT"
+            echo "Loaded persistent signing keystore."
+          else
+            echo "mode=debug-fallback" >> "$GITHUB_OUTPUT"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set; falling back to ephemeral debug keystore."
+          fi
 
-      - name: Prepare APK and checksum
+      - name: Build Signed Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare APK, verify signature, and compute checksum
         id: apk
         run: |
-          SRC="app/build/outputs/apk/debug/app-debug.apk"
+          SRC="app/build/outputs/apk/release/app-release.apk"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME}"
             OUT="PrydwenGenshin-${TAG}.apk"
           else
-            OUT="app-debug.apk"
+            OUT="PrydwenGenshin-signed.apk"
           fi
           cp "$SRC" "$OUT"
           SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
           SIZE=$(du -h "$OUT" | cut -f1)
+          CERT_SHA=$( "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OUT" | grep 'SHA-256 digest:' | head -n 1 | awk '{print $NF}' )
           echo "path=$OUT" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "cert_sha256=$CERT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Signing mode: ${{ steps.keystore.outputs.mode }}"
+          echo "Signing cert SHA-256: $CERT_SHA"
           ls -lh "$OUT"
           {
             echo "### Build Artifact"
             echo "- File: \`$OUT\`"
             echo "- Size: $SIZE"
-            echo "- SHA-256: \`$SHA\`"
+            echo "- APK SHA-256: \`$SHA\`"
+            echo "- Signing mode: \`${{ steps.keystore.outputs.mode }}\`"
+            echo "- Signing cert SHA-256: \`$CERT_SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up signing keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/prydwen-signing.jks"
 
       - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: prydwen-genshin-debug-apk
+          name: prydwen-genshin-signed-apk
           path: ${{ steps.apk.outputs.path }}
           retention-days: 30
 
@@ -85,15 +115,16 @@ jobs:
           Standalone offline-first Android release of **Prydwen Genshin**.
 
           ### Highlights
-          - **Flat Editorial 3-Column Tier Matrix:** Side-by-side **On-Field DPS**, **Damage Support**, and **Support / Sustain** columns under every tier (`T0`–`T5`) separated by continuous hairline dividers
-          - **Crisp Portrait Tiles:** Uncovered square character portraits with solid dark nameplates below, flat `C0`/`NEW` corner tags, and restrained rarity/element accents
-          - **Clean Navigation:** Underline tabs (**Overall** & **Stygian Onslaught**), flat rectangular filter chips, and transient Snackbars
-          - **5-Tab Character Details:** Profile, Review, Build, Statistics, and Team & Synergies with clickable teammates
+          - **Persistent App Signing Key:** Future updates install cleanly over this version without uninstalling (one final uninstall is needed if upgrading from an older unsigned/debug-key APK)
+          - **Multi-Column Role Packing + Column Control:** Lower card size floor (\`40–112 dp\`, default \`52 dp\`), tighter grid margins so 2+ cards fit per DPS / Support / Sustain column on phones, plus an **Auto / 1 / 2 / 3** Cards per Role Column selector in Settings
+          - **Real Genshin Impact Element Icons:** Authentic official vector emblems for Pyro, Hydro, Anemo, Electro, Dendro, Cryo, and Geo
+          - **3-Boss Stygian Onslaught + Detailed 5-Tab Character Guides:** Per-boss tier lists, materials, skills, passives, constellations, weapons/artifacts with icons, stats tables, and full team comps
           - **Offline-First & Private:** Room SQLite cache, manual Sync + Last Updated timestamp, no ads, no logins, no telemetry
 
-          ### Checksum
+          ### Checksum & Signature
           - \`${{ steps.apk.outputs.path }}\` (${{ steps.apk.outputs.size }})
-          - SHA-256: \`${{ steps.apk.outputs.sha256 }}\`
+          - APK SHA-256: \`${{ steps.apk.outputs.sha256 }}\`
+          - Signing cert SHA-256: \`${{ steps.apk.outputs.cert_sha256 }}\`
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

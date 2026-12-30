@@ -80,7 +80,7 @@ fun ElementIconBadge(
                 painter = painterResource(id = res),
                 contentDescription = element,
                 tint = color,
-                modifier = Modifier.size(size * 0.72f)
+                modifier = Modifier.size(size * 0.78f)
             )
         }
     } else {
@@ -104,6 +104,7 @@ fun CharacterPortraitCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    cardWidthHint: Dp? = null,
     showConstellation: Boolean = true,
     showElementIcon: Boolean = true,
     showNameplate: Boolean = true,
@@ -126,11 +127,47 @@ fun CharacterPortraitCard(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "?" }
 
-    val cardShape = RoundedCornerShape(if (compact) 4.dp else 6.dp)
-    val badgePadding = if (compact) 2.5.dp else 4.dp
-    val nameFontSize = if (compact) 8.5.sp else 11.sp
-    val namePadV = if (compact) 3.dp else 5.dp
-    val conFontSize = if (compact) 7.sp else 8.5.sp
+    val widthDp = cardWidthHint?.value
+    val isTiny = compact && widthDp != null && widthDp < 46f
+    val isDense = compact && widthDp != null && widthDp < 58f
+
+    val cardShape = RoundedCornerShape(if (isDense) 3.dp else if (compact) 4.dp else 6.dp)
+    val badgePadding = when {
+        isTiny -> 1.5.dp
+        isDense -> 2.dp
+        compact -> 2.5.dp
+        else -> 4.dp
+    }
+    val elemSize = when {
+        isTiny -> 12.dp
+        isDense -> 13.5.dp
+        compact -> 15.dp
+        else -> 19.dp
+    }
+    val nameFontSize = when {
+        isTiny -> 7.sp
+        isDense -> 7.8.sp
+        compact -> 8.5.sp
+        else -> 11.sp
+    }
+    val namePadV = when {
+        isTiny -> 2.dp
+        isDense -> 2.5.dp
+        compact -> 3.dp
+        else -> 5.dp
+    }
+    val conFontSize = when {
+        isTiny -> 5.8.sp
+        isDense -> 6.4.sp
+        compact -> 7.sp
+        else -> 8.5.sp
+    }
+    val newFontSize = when {
+        isTiny -> 5.sp
+        isDense -> 5.5.sp
+        compact -> 6.sp
+        else -> 7.sp
+    }
 
     Column(
         modifier = modifier
@@ -162,7 +199,7 @@ fun CharacterPortraitCard(
                         text = initials,
                         color = PrydwenColors.TextPrimary.copy(alpha = 0.85f),
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (compact) 14.sp else 22.sp
+                        fontSize = if (isTiny) 11.sp else if (compact) 14.sp else 22.sp
                     )
                 }
             }
@@ -174,7 +211,7 @@ fun CharacterPortraitCard(
                         .align(Alignment.TopStart)
                         .padding(badgePadding)
                         .background(Color(0xDE0E1014), RoundedCornerShape(2.dp))
-                        .padding(horizontal = if (compact) 2.5.dp else 4.dp, vertical = 1.dp)
+                        .padding(horizontal = if (isTiny) 1.5.dp else if (compact) 2.5.dp else 4.dp, vertical = 0.5.dp)
                 ) {
                     Text(
                         text = entry.constellation,
@@ -194,7 +231,7 @@ fun CharacterPortraitCard(
             if (showElementIcon && hasElement) {
                 ElementIconBadge(
                     element = entry.element,
-                    size = if (compact) 15.dp else 19.dp,
+                    size = elemSize,
                     withBackdrop = true,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -209,14 +246,14 @@ fun CharacterPortraitCard(
                         .align(Alignment.BottomStart)
                         .padding(badgePadding)
                         .background(PrydwenColors.NewBadge, RoundedCornerShape(2.dp))
-                        .padding(horizontal = if (compact) 2.5.dp else 3.5.dp, vertical = 0.5.dp)
+                        .padding(horizontal = if (isTiny) 1.5.dp else if (compact) 2.5.dp else 3.5.dp, vertical = 0.5.dp)
                 ) {
                     Text(
                         text = "NEW",
                         color = Color.White,
-                        fontSize = if (compact) 6.sp else 7.sp,
+                        fontSize = newFontSize,
                         fontWeight = FontWeight.ExtraBold,
-                        lineHeight = if (compact) 7.sp else 8.sp
+                        lineHeight = (newFontSize.value + 1f).sp
                     )
                 }
             }
@@ -226,7 +263,7 @@ fun CharacterPortraitCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp)
+                .height(if (isTiny) 1.5.dp else 2.dp)
                 .background(stripeColor)
         )
 

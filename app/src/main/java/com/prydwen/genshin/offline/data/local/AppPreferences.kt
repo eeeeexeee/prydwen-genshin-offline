@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class AppSettings(
     val cardWidthDp: Float = DEFAULT_CARD_WIDTH_DP,
+    val cardsPerRoleColumn: Int = DEFAULT_CARDS_PER_ROLE_COL,
     val showConstellationBadge: Boolean = true,
     val showElementIcon: Boolean = true,
     val showNameplate: Boolean = true,
@@ -16,9 +17,10 @@ data class AppSettings(
     val defaultTab: TierListMode = TierListMode.OVERALL
 ) {
     companion object {
-        const val MIN_CARD_WIDTH_DP = 52f
+        const val MIN_CARD_WIDTH_DP = 40f
         const val MAX_CARD_WIDTH_DP = 112f
-        const val DEFAULT_CARD_WIDTH_DP = 70f
+        const val DEFAULT_CARD_WIDTH_DP = 52f
+        const val DEFAULT_CARDS_PER_ROLE_COL = 0 // 0 = Auto, 1..3 = forced columns inside each role
     }
 }
 
@@ -34,6 +36,8 @@ class AppPreferences(context: Context) {
         return AppSettings(
             cardWidthDp = prefs.getFloat(KEY_CARD_WIDTH, AppSettings.DEFAULT_CARD_WIDTH_DP)
                 .coerceIn(AppSettings.MIN_CARD_WIDTH_DP, AppSettings.MAX_CARD_WIDTH_DP),
+            cardsPerRoleColumn = prefs.getInt(KEY_CARDS_PER_ROLE, AppSettings.DEFAULT_CARDS_PER_ROLE_COL)
+                .coerceIn(0, 3),
             showConstellationBadge = prefs.getBoolean(KEY_SHOW_CON, true),
             showElementIcon = prefs.getBoolean(KEY_SHOW_ELEM, true),
             showNameplate = prefs.getBoolean(KEY_SHOW_NAME, true),
@@ -44,12 +48,15 @@ class AppPreferences(context: Context) {
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        val next = transform(_settings.value).copy(
-            cardWidthDp = transform(_settings.value).cardWidthDp
-                .coerceIn(AppSettings.MIN_CARD_WIDTH_DP, AppSettings.MAX_CARD_WIDTH_DP)
+        val raw = transform(_settings.value)
+        val next = raw.copy(
+            cardWidthDp = raw.cardWidthDp
+                .coerceIn(AppSettings.MIN_CARD_WIDTH_DP, AppSettings.MAX_CARD_WIDTH_DP),
+            cardsPerRoleColumn = raw.cardsPerRoleColumn.coerceIn(0, 3)
         )
         prefs.edit()
             .putFloat(KEY_CARD_WIDTH, next.cardWidthDp)
+            .putInt(KEY_CARDS_PER_ROLE, next.cardsPerRoleColumn)
             .putBoolean(KEY_SHOW_CON, next.showConstellationBadge)
             .putBoolean(KEY_SHOW_ELEM, next.showElementIcon)
             .putBoolean(KEY_SHOW_NAME, next.showNameplate)
@@ -68,6 +75,7 @@ class AppPreferences(context: Context) {
     companion object {
         private const val PREFS_NAME = "prydwen_genshin_settings"
         private const val KEY_CARD_WIDTH = "card_width_dp"
+        private const val KEY_CARDS_PER_ROLE = "cards_per_role_column"
         private const val KEY_SHOW_CON = "show_constellation"
         private const val KEY_SHOW_ELEM = "show_element_icon"
         private const val KEY_SHOW_NAME = "show_nameplate"
