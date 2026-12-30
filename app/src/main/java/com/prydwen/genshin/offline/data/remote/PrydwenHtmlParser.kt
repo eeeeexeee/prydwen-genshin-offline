@@ -5,6 +5,9 @@ import com.prydwen.genshin.offline.data.model.BuildData
 import com.prydwen.genshin.offline.data.model.CharacterDetail
 import com.prydwen.genshin.offline.data.model.ComboEntry
 import com.prydwen.genshin.offline.data.model.ConstellationEntry
+import com.prydwen.genshin.offline.data.model.ConstellationOwnership
+import com.prydwen.genshin.offline.data.model.LevelStatSnapshot
+import com.prydwen.genshin.offline.data.model.MainStatUsageGroup
 import com.prydwen.genshin.offline.data.model.MaterialItem
 import com.prydwen.genshin.offline.data.model.ProfileData
 import com.prydwen.genshin.offline.data.model.ReviewData
@@ -15,11 +18,15 @@ import com.prydwen.genshin.offline.data.model.StatisticsData
 import com.prydwen.genshin.offline.data.model.SynergyItem
 import com.prydwen.genshin.offline.data.model.TeamComp
 import com.prydwen.genshin.offline.data.model.TeamMember
+import com.prydwen.genshin.offline.data.model.TeamRankingGroup
 import com.prydwen.genshin.offline.data.model.TeamsData
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.data.model.TierListMode
+import com.prydwen.genshin.offline.data.model.UsageItem
 import com.prydwen.genshin.offline.data.model.WeaponRanking
 import com.prydwen.genshin.offline.data.model.toCharacterSlug
+import org.json.JSONArray
+import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -266,8 +273,42 @@ object PrydwenHtmlParser {
         html: String,
         existing: CharacterDetail? = null
     ): CharacterDetail {
-        val doc = Jsoup.parse(html)
-        val fullText = doc.body().text()
+        var rawHtml = html
+        var pageDataJson = ""
+        val tabDocs = mutableMapOf<String, Document>()
+
+        val trimmed = html.trimStart()
+        if (trimmed.startsWith("{") && trimmed.contains("\"__prydwenBundle\"")) {
+            runCatching {
+                val bundle = JSONObject(trimmed)
+                rawHtml = bundle.optString("html", "")
+                pageDataJson = bundle.optString("pageDataJson", "")
+                val tabsObj = bundle.optJSONObject("tabs")
+                if (tabsObj != null) {
+                    val keys = tabsObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val tabHtml = tabsObj.optString(k, "")
+                        if (tabHtml.isNotBlank()) {
+                            tabDocs[k.lowercase()] = Jsoup.parse(tabHtml)
+                        }
+                    }
+                }
+            }
+        }
+
+        val doc = Jsoup.parse(rawHtml.ifBlank { "<html><body></body></html>" })
+        val profileDoc = tabDocs["profile"] ?: doc
+        val reviewDoc = tabDocs["review"] ?: doc
+        val buildDoc = tabDocs["build"] ?: doc
+        val statsDoc = tabDocs["statistics"] ?: doc
+        val teamsDoc = tabDocs["teams"] ?: doc
+
+        val fullText = listOf(doc, profileDoc, reviewDoc, buildDoc, statsDoc, teamsDoc)
+            .distinctBy { System.identityHashCode(it) }
+            .joinToString(" \n ") { it.body().text() }
+        val profileText = profileDoc.body().text()
+        val statsText = statsDoc.body().text()
 
         val headingName = doc.selectFirst("h1")?.text()
             ?.replace(Regex("""\s*Build and Guide\s*""", RegexOption.IGNORE_CASE), "")
@@ -289,11 +330,12 @@ object PrydwenHtmlParser {
             else -> existing?.rarity ?: 5
         }
 
-        val lastUpdated = Regex("""Last updated:\s*([A-Za-z0-9,\s]+?)(?:\s{2,}|Splash|Silver|Overview|$)""")
+        val lastUpdated = Regex("""Last updated:\s*([A-Za-z0-9,/\s]+?)(?:\s{2,}|Splash|Silver|Overview|$)""")
             .find(fullText)?.groupValues?.getOrNull(1)?.trim()
             ?: existing?.lastUpdatedText.orEmpty()
 
-        val intro = findParagraphAfterHeading(doc, "Introduction")
+        val intro = findParagraphAfterHeading(profileDoc, "Introduction")
+            ?: findParagraphAfterHeading(doc, "Introduction")
             ?: doc.select("meta[name=description]").attr("content")
                 .takeIf { it.isNotBlank() }
             ?: existing?.profile?.intro.orEmpty()
@@ -309,34 +351,71 @@ object PrydwenHtmlParser {
         val releaseDate = extractLabelValue(fullText, "Release", listOf("Last updated", "Splash"))
             ?: existing?.releaseDate.orEmpty()
 
-        val baseStats = extractBaseStats(fullText).ifEmpty { existing?.profile?.baseStats.orEmpty() }
-        val ascensionMats = extractMaterials(doc, "Ascension Materials")
+        // Optional Gatsby page-data.json structured extraction
+        val jsonLevelStats = if (pageDataJson.isNotBlank()) extractLevelStatsFromPageData(pageDataJson) else emptyList()
+        val jsonAscensionSummary = if (pageDataJson.isNotBlank()) extractAscensionSummaryFromPageData(pageDataJson) else ""
+        val jsonWeapons = if (pageDataJson.isNotBlank()) extractWeaponsFromPageData(pageDataJson) else emptyList()
+        val jsonStats = if (pageDataJson.isNotBlank()) extractEnkaStatsFromPageData(pageDataJson) else null
+        val jsonTeamGroups = if (pageDataJson.isNotBlank()) extractTeamGroupsFromPageData(pageDataJson, slug) else emptyList()
+        val jsonAscMats = if (pageDataJson.isNotBlank()) extractMaterialsFromPageData(pageDataJson, isTalent = false) else emptyList()
+        val jsonTalMats = if (pageDataJson.isNotBlank()) extractMaterialsFromPageData(pageDataJson, isTalent = true) else emptyList()
+
+        val baseStats = extractBaseStats(profileText)
+            .ifEmpty { extractBaseStats(fullText) }
+            .ifEmpty { existing?.profile?.baseStats.orEmpty() }
+
+        val levelStats = jsonLevelStats.ifEmpty {
+            extractLevelStatsFromDom(profileDoc, profileText, baseStats)
+        }.ifEmpty { existing?.profile?.levelStats.orEmpty() }
+
+        val ascensionStatSummary = jsonAscensionSummary.ifBlank {
+            Regex("""Ascension stat:\s*([^.]+(?:\.[0-9]+%[^.]*)?\.?)""", RegexOption.IGNORE_CASE)
+                .find(profileText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        }.ifBlank { existing?.profile?.ascensionStatSummary.orEmpty() }
+
+        val talentNote = Regex("""(Upgrading one of [^.]+?\.)""", RegexOption.IGNORE_CASE)
+            .find(profileText)?.groupValues?.getOrNull(1)?.trim()
+            ?: existing?.profile?.talentNote.orEmpty()
+
+        val ascensionMats = extractMaterials(profileDoc, "Ascension Materials")
+            .ifEmpty { jsonAscMats }
             .ifEmpty { existing?.profile?.ascensionMaterials.orEmpty() }
-        val talentMats = extractMaterials(doc, "Talent Materials")
+        val talentMats = extractMaterials(profileDoc, "Talent Materials")
+            .ifEmpty { jsonTalMats }
             .ifEmpty { existing?.profile?.talentMaterials.orEmpty() }
-        val skills = extractSkills(doc).ifEmpty { existing?.profile?.skills.orEmpty() }
-        val passives = extractPassives(doc).ifEmpty { existing?.profile?.passives.orEmpty() }
-        val constellations = extractConstellations(doc).ifEmpty { existing?.profile?.constellations.orEmpty() }
 
-        val pros = extractBulletSection(doc, "Pros").ifEmpty { existing?.review?.pros.orEmpty() }
-        val cons = extractBulletSection(doc, "Cons").ifEmpty { existing?.review?.cons.orEmpty() }
-        val combos = extractCombos(doc).ifEmpty { existing?.review?.combos.orEmpty() }
-        val gameplayLoop = extractGameplayLoop(doc).ifEmpty { existing?.review?.gameplayLoop.orEmpty() }
+        val skills = extractSkills(profileDoc).ifEmpty { existing?.profile?.skills.orEmpty() }
+        val passives = extractPassives(profileDoc).ifEmpty { existing?.profile?.passives.orEmpty() }
+        val constellations = extractConstellations(profileDoc).ifEmpty { existing?.profile?.constellations.orEmpty() }
 
-        val weapons = extractWeapons(doc).ifEmpty { existing?.build?.weapons.orEmpty() }
-        val artifacts = extractArtifacts(doc).ifEmpty { existing?.build?.artifacts.orEmpty() }
-        val mainStats = extractMainStats(doc, fullText).ifEmpty { existing?.build?.mainStats.orEmpty() }
-        val substats = extractPriorityList(doc, "Substat").ifEmpty { existing?.build?.substats.orEmpty() }
-        val talentPriority = extractPriorityList(doc, "Talent Priority").ifEmpty { existing?.build?.talentPriority.orEmpty() }
-        val buildNotes = extractBuildNotes(doc).ifEmpty { existing?.build?.buildNotes.orEmpty() }
+        val pros = extractBulletSection(reviewDoc, "Pros").ifEmpty { existing?.review?.pros.orEmpty() }
+        val cons = extractBulletSection(reviewDoc, "Cons").ifEmpty { existing?.review?.cons.orEmpty() }
+        val combos = extractCombos(reviewDoc).ifEmpty { existing?.review?.combos.orEmpty() }
+        val gameplayLoop = extractGameplayLoop(reviewDoc).ifEmpty { existing?.review?.gameplayLoop.orEmpty() }
 
-        val extraStatTables = extractStatTables(doc).ifEmpty { existing?.statistics?.extraTables.orEmpty() }
-        val statBars = extractStatBars(doc, baseStats).ifEmpty { existing?.statistics?.statBars.orEmpty() }
-        val benchmarkTargets = extractBenchmarks(doc).ifEmpty { existing?.statistics?.benchmarkTargets.orEmpty() }
-        val endgameNotes = extractSectionBullets(doc, "Statistics").ifEmpty { existing?.statistics?.endgameNotes.orEmpty() }
+        val weapons = extractWeaponCards(buildDoc)
+            .ifEmpty { extractWeapons(buildDoc) }
+            .ifEmpty { jsonWeapons }
+            .ifEmpty { existing?.build?.weapons.orEmpty() }
+        val artifacts = extractArtifacts(buildDoc).ifEmpty { existing?.build?.artifacts.orEmpty() }
+        val mainStats = extractMainStats(buildDoc, buildDoc.body().text()).ifEmpty { existing?.build?.mainStats.orEmpty() }
+        val substats = extractPriorityList(buildDoc, "Substat").ifEmpty { existing?.build?.substats.orEmpty() }
+        val talentPriority = extractPriorityList(buildDoc, "Talent Priority").ifEmpty { existing?.build?.talentPriority.orEmpty() }
+        val buildNotes = extractBuildNotes(buildDoc).ifEmpty { existing?.build?.buildNotes.orEmpty() }
 
-        val teams = extractTeams(doc, slug).ifEmpty { existing?.teams?.teams.orEmpty() }
-        val synergies = extractSynergies(doc, slug).ifEmpty { existing?.teams?.synergies.orEmpty() }
+        val domObservedStats = extractObservedStatistics(statsDoc, statsText)
+        val extraStatTables = extractStatTables(statsDoc).ifEmpty { existing?.statistics?.extraTables.orEmpty() }
+        val statBars = extractStatBars(statsDoc, baseStats).ifEmpty { existing?.statistics?.statBars.orEmpty() }
+        val benchmarkTargets = extractBenchmarks(statsDoc).ifEmpty { existing?.statistics?.benchmarkTargets.orEmpty() }
+        val endgameNotes = extractSectionBullets(statsDoc, "Statistics").ifEmpty { existing?.statistics?.endgameNotes.orEmpty() }
+
+        val rankingGroups = extractTeamRankingGroups(teamsDoc, slug)
+            .ifEmpty { jsonTeamGroups }
+            .ifEmpty { existing?.teams?.rankingGroups.orEmpty() }
+        val flatTeams = rankingGroups.flatMap { it.teams }
+            .ifEmpty { extractTeams(teamsDoc, slug) }
+            .ifEmpty { existing?.teams?.teams.orEmpty() }
+        val synergies = extractSynergies(teamsDoc, slug).ifEmpty { existing?.teams?.synergies.orEmpty() }
 
         val imageUrl = doc.select("img").firstOrNull {
             val alt = it.attr("alt").lowercase()
@@ -345,11 +424,11 @@ object PrydwenHtmlParser {
             ?.takeIf { it.isNotBlank() }
             ?: existing?.imageUrl.orEmpty()
 
-        val kitSummary = findParagraphAfterHeading(doc, "Short Kit Explanation")
-            ?: findParagraphAfterHeading(doc, "Review")
+        val kitSummary = findParagraphAfterHeading(reviewDoc, "Short Kit Explanation")
+            ?: findParagraphAfterHeading(reviewDoc, "Review")
             ?: existing?.review?.kitSummary.orEmpty()
 
-        val weaponSummary = findParagraphAfterHeading(doc, "Weapons")
+        val weaponSummary = findParagraphAfterHeading(buildDoc, "Weapons")
             ?: existing?.build?.weaponSummary.orEmpty()
 
         return CharacterDetail(
@@ -369,6 +448,9 @@ object PrydwenHtmlParser {
                 intro = intro,
                 loreQuote = existing?.profile?.loreQuote.orEmpty(),
                 baseStats = baseStats,
+                levelStats = levelStats,
+                ascensionStatSummary = ascensionStatSummary,
+                talentNote = talentNote,
                 ascensionMaterials = ascensionMats,
                 talentMaterials = talentMats,
                 skills = skills,
@@ -397,15 +479,37 @@ object PrydwenHtmlParser {
                 stygianTier = existing?.statistics?.stygianTier ?: "—",
                 stygianBossTiers = existing?.statistics?.stygianBossTiers.orEmpty(),
                 roleSummary = existing?.statistics?.roleSummary.orEmpty(),
+                lastStatsUpdate = domObservedStats.lastStatsUpdate
+                    .ifBlank { jsonStats?.lastStatsUpdate.orEmpty() }
+                    .ifBlank { existing?.statistics?.lastStatsUpdate.orEmpty() },
+                sampleSize = domObservedStats.sampleSize
+                    .ifBlank { jsonStats?.sampleSize.orEmpty() }
+                    .ifBlank { existing?.statistics?.sampleSize.orEmpty() },
+                dataSourceNote = domObservedStats.dataSourceNote
+                    .ifBlank { jsonStats?.dataSourceNote.orEmpty() }
+                    .ifBlank { existing?.statistics?.dataSourceNote.orEmpty() },
+                topWeapons = domObservedStats.topWeapons
+                    .ifEmpty { jsonStats?.topWeapons.orEmpty() }
+                    .ifEmpty { existing?.statistics?.topWeapons.orEmpty() },
+                topArtifacts = domObservedStats.topArtifacts
+                    .ifEmpty { jsonStats?.topArtifacts.orEmpty() }
+                    .ifEmpty { existing?.statistics?.topArtifacts.orEmpty() },
+                mainStatUsage = domObservedStats.mainStatUsage
+                    .ifEmpty { jsonStats?.mainStatUsage.orEmpty() }
+                    .ifEmpty { existing?.statistics?.mainStatUsage.orEmpty() },
+                constellationOwnership = domObservedStats.constellationOwnership
+                    .ifEmpty { jsonStats?.constellationOwnership.orEmpty() }
+                    .ifEmpty { existing?.statistics?.constellationOwnership.orEmpty() },
                 statBars = statBars,
                 endgameNotes = endgameNotes,
                 benchmarkTargets = benchmarkTargets,
                 extraTables = extraStatTables
             ),
             teams = TeamsData(
-                overview = findParagraphAfterHeading(doc, "Teams")
+                overview = findParagraphAfterHeading(teamsDoc, "Teams")
                     ?: existing?.teams?.overview.orEmpty(),
-                teams = teams,
+                rankingGroups = rankingGroups,
+                teams = flatTeams,
                 synergies = synergies
             ),
             fetchedAt = System.currentTimeMillis(),
@@ -1109,6 +1213,494 @@ object PrydwenHtmlParser {
             .distinctBy { it.slug }
             .take(16)
     }
+
+    private fun extractLevelStatsFromDom(
+        doc: Document,
+        profileText: String,
+        fallbackBaseStats: List<StatEntry>
+    ): List<LevelStatSnapshot> {
+        val levelLabel = Regex("""LEVEL\s+(\d+/\d+|\d+\+?)""", RegexOption.IGNORE_CASE)
+            .find(profileText)?.groupValues?.getOrNull(1) ?: "90/90"
+        val hp = fallbackBaseStats.firstOrNull { it.label.contains("HP", ignoreCase = true) }?.value
+            ?: Regex("""BASE\s+HP\s*([0-9,]+)""", RegexOption.IGNORE_CASE).find(profileText)?.groupValues?.getOrNull(1).orEmpty()
+        val atk = fallbackBaseStats.firstOrNull { it.label.contains("ATK", ignoreCase = true) }?.value
+            ?: Regex("""BASE\s+ATK\s*([0-9,]+)""", RegexOption.IGNORE_CASE).find(profileText)?.groupValues?.getOrNull(1).orEmpty()
+        val def = fallbackBaseStats.firstOrNull { it.label.contains("DEF", ignoreCase = true) }?.value
+            ?: Regex("""BASE\s+DEF\s*([0-9,]+)""", RegexOption.IGNORE_CASE).find(profileText)?.groupValues?.getOrNull(1).orEmpty()
+        val asc = fallbackBaseStats.firstOrNull {
+            !it.label.contains("Base HP", ignoreCase = true) &&
+                !it.label.contains("Base ATK", ignoreCase = true) &&
+                !it.label.contains("Base DEF", ignoreCase = true)
+        }
+        return if (hp.isNotBlank() || atk.isNotBlank() || def.isNotBlank()) {
+            listOf(
+                LevelStatSnapshot(
+                    level = levelLabel,
+                    hp = hp,
+                    atk = atk,
+                    def = def,
+                    ascensionStatLabel = asc?.label.orEmpty(),
+                    ascensionStatValue = asc?.value.orEmpty()
+                )
+            )
+        } else {
+            emptyList()
+        }
+    }
+
+    /**
+     * Parses Prydwen's stacked card-style Weapon Ranking blocks (icon + name + R1-R5 + Team % + Solo % + notes)
+     * plus detects Team View tabs/headers.
+     */
+    private fun extractWeaponCards(doc: Document): List<WeaponRanking> {
+        val results = mutableListOf<WeaponRanking>()
+        val seen = mutableSetOf<String>()
+
+        // Walk containers holding weapon % metrics (e.g., "112.51% ... TEAM ... 128.32% ... SOLO")
+        val candidates = doc.select("div, article, section").filter { el ->
+            val txt = el.text().trim()
+            val hasPct = Regex("""\d{2,3}\.\d{1,2}%""").containsMatchIn(txt)
+            val hasRef = Regex("""\bR[1-5]\b""").containsMatchIn(txt)
+            val hasImg = el.selectFirst("img") != null
+            hasPct && hasRef && hasImg && txt.length in 18..550 &&
+                el.children().size in 2..8
+        }
+
+        for (card in candidates) {
+            // Skip wrapper divs that contain multiple inner weapon cards
+            val innerMatches = card.select("div").count { child ->
+                child !== card && Regex("""\bR[1-5]\b""").containsMatchIn(child.ownText())
+            }
+            if (innerMatches > 2) continue
+
+            val text = card.text().trim()
+            val headerEl = card.select("div, span, h3, h4, h5, strong").firstOrNull { node ->
+                val t = node.text().trim()
+                t.length in 4..64 && Regex("""\bR[1-5]\b$""").containsMatchIn(t)
+            } ?: continue
+            val rawTitle = headerEl.text().trim()
+            val ref = Regex("""\b(R[1-5])\b""").find(rawTitle)?.groupValues?.getOrNull(1) ?: "R1"
+            val name = rawTitle.replace(Regex("""\s*\bR[1-5]\b\s*$"""), "").trim()
+            if (name.length < 3 || name.length > 52) continue
+
+            val pcts = Regex("""(\d{2,3}(?:\.\d{1,2})?%)""").findAll(text).map { it.value }.toList()
+            if (pcts.isEmpty()) continue
+            val teamPct = pcts.first()
+            val soloPct = pcts.getOrNull(1).orEmpty()
+
+            // Try to detect context labels right under each %
+            val teamLabel = Regex("""([A-Za-z0-9 (),\-]+-\s*TEAM)""", RegexOption.IGNORE_CASE)
+                .find(text)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val soloLabel = Regex("""([A-Za-z0-9 (),\-]+-\s*SOLO)""", RegexOption.IGNORE_CASE)
+                .find(text)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val context = teamLabel.replace(Regex("""\s*-\s*TEAM$""", RegexOption.IGNORE_CASE), "").trim()
+                .ifBlank {
+                    card.parent()?.previousElementSibling()?.text()?.trim()?.take(28).orEmpty()
+                }
+
+            val img = card.selectFirst("img")
+            val iconUrl = resolveImageUrl(img?.attr("src").orEmpty())
+            val clsHtml = card.outerHtml().lowercase()
+            val rarity = when {
+                clsHtml.contains("rarity-4") || clsHtml.contains("four-star") || clsHtml.contains("purple") -> 4
+                clsHtml.contains("rarity-3") -> 3
+                else -> 5
+            }
+            val notes = card.select("p").firstOrNull { it.text().trim().length in 10..260 }
+                ?.text()?.trim().orEmpty()
+
+            val dedupeKey = "${name.lowercase()}|$ref|$context|$teamPct"
+            if (seen.add(dedupeKey)) {
+                results += WeaponRanking(
+                    name = name,
+                    refinement = ref,
+                    rarity = rarity,
+                    teamPercent = teamPct,
+                    teamLabel = teamLabel,
+                    soloPercent = soloPct,
+                    soloLabel = soloLabel,
+                    context = context,
+                    notes = notes,
+                    iconUrl = iconUrl
+                )
+            }
+        }
+        return results.take(36)
+    }
+
+    private data class ObservedStatsBundle(
+        val lastStatsUpdate: String = "",
+        val sampleSize: String = "",
+        val dataSourceNote: String = "",
+        val topWeapons: List<UsageItem> = emptyList(),
+        val topArtifacts: List<UsageItem> = emptyList(),
+        val mainStatUsage: List<MainStatUsageGroup> = emptyList(),
+        val constellationOwnership: List<ConstellationOwnership> = emptyList()
+    )
+
+    /**
+     * Parses Prydwen's "Observed <Name> Profile Data" statistics tab matching Enka usage cards.
+     */
+    private fun extractObservedStatistics(doc: Document, statsText: String): ObservedStatsBundle {
+        val lastUpdate = Regex("""Last statistics update:\s*([A-Za-z0-9/,\s-]+?)(?:\s{2,}|Based|SAMPLE|$)""", RegexOption.IGNORE_CASE)
+            .find(statsText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        val sample = Regex("""SAMPLE:\s*([0-9,]+)""", RegexOption.IGNORE_CASE)
+            .find(statsText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        val sourceNote = Regex("""(Based on Enka-connected profiles[^.]*\.(?:[^.]*\.)?)""", RegexOption.IGNORE_CASE)
+            .find(statsText)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+
+        fun parseUsageSection(headingMatch: Regex): List<UsageItem> {
+            val heading = doc.select("h2, h3, h4, h5, div, span").firstOrNull {
+                headingMatch.containsMatchIn(it.ownText().trim())
+            } ?: return emptyList()
+            val container = heading.parent()?.parent()?.takeIf { it.text().length in 20..2500 }
+                ?: heading.parent() ?: return emptyList()
+            val out = mutableListOf<UsageItem>()
+            val seen = mutableSetOf<String>()
+            container.select("div, li, tr").forEach { row ->
+                if (row.children().size > 4) return@forEach
+                val txt = row.text().trim()
+                val pctMatch = Regex("""(\d{1,3}(?:\.\d+)?%)\s*$""").find(txt) ?: return@forEach
+                val name = txt.removeSuffix(pctMatch.value).trim()
+                if (name.length !in 2..58 || name.contains("Top Weapons", true) || name.contains("Most Used", true)) return@forEach
+                val iconUrl = resolveImageUrl(row.selectFirst("img")?.attr("src").orEmpty())
+                if (seen.add(name.lowercase())) {
+                    out += UsageItem(name = name, percent = pctMatch.groupValues[1], iconUrl = iconUrl)
+                }
+            }
+            return out.take(10)
+        }
+
+        val topWeapons = parseUsageSection(Regex("""^Top Weapons$""", RegexOption.IGNORE_CASE))
+        val topArtifacts = parseUsageSection(Regex("""Most Used Artifact Sets""", RegexOption.IGNORE_CASE))
+
+        val mainStatGroups = mutableListOf<MainStatUsageGroup>()
+        for (slot in listOf("SANDS", "GOBLET", "CIRCLET")) {
+            val slotEl = doc.select("h3, h4, h5, div, span").firstOrNull {
+                it.ownText().trim().equals(slot, ignoreCase = true)
+            } ?: continue
+            val card = slotEl.parent()?.parent()?.takeIf { it.text().length in 15..800 }
+                ?: slotEl.parent() ?: continue
+            val rows = mutableListOf<StatEntry>()
+            val seen = mutableSetOf<String>()
+            card.select("div, li, tr").forEach { row ->
+                if (row.children().size > 4) return@forEach
+                val txt = row.text().trim()
+                val pctMatch = Regex("""(\d{1,3}(?:\.\d+)?%)\s*$""").find(txt) ?: return@forEach
+                val label = txt.removeSuffix(pctMatch.value).trim()
+                if (label.length !in 2..36 || label.contains("Main Stat", true)) return@forEach
+                val pctVal = pctMatch.groupValues[1].removeSuffix("%").toFloatOrNull() ?: 0f
+                if (seen.add(label.lowercase())) {
+                    rows += StatEntry(label = label, value = pctMatch.groupValues[1], ratio = (pctVal / 100f).coerceIn(0.02f, 1f))
+                }
+            }
+            if (rows.isNotEmpty()) {
+                mainStatGroups += MainStatUsageGroup(
+                    slot = slot.lowercase().replaceFirstChar(Char::uppercase),
+                    stats = rows.take(5)
+                )
+            }
+        }
+
+        val ownership = mutableListOf<ConstellationOwnership>()
+        for (lvl in listOf("C0", "C1", "C2", "C3", "C4", "C5", "C6")) {
+            val node = doc.select("div, span").firstOrNull { it.ownText().trim().equals(lvl, ignoreCase = true) } ?: continue
+            val card = node.parent()?.takeIf { it.text().length in 4..80 } ?: continue
+            val pct = Regex("""(\d{1,3}(?:\.\d+)?%)""").find(card.text())?.groupValues?.getOrNull(1) ?: continue
+            val iconUrl = resolveImageUrl(card.selectFirst("img")?.attr("src").orEmpty())
+            ownership += ConstellationOwnership(level = lvl, percent = pct, iconUrl = iconUrl)
+        }
+
+        return ObservedStatsBundle(
+            lastStatsUpdate = lastUpdate,
+            sampleSize = sample,
+            dataSourceNote = sourceNote,
+            topWeapons = topWeapons,
+            topArtifacts = topArtifacts,
+            mainStatUsage = mainStatGroups,
+            constellationOwnership = ownership
+        )
+    }
+
+    /**
+     * Parses Prydwen's ranked Team Groups (e.g. MAIN DPS ANASTASYA TEAMS) where each card has
+     * 4 character tiles (C0-C6 + ER req), tag pill, title, description, relative DPS %, and rotation time.
+     */
+    private fun extractTeamRankingGroups(doc: Document, selfSlug: String): List<TeamRankingGroup> {
+        val groups = mutableListOf<TeamRankingGroup>()
+        val groupHeadings = doc.select("h2, h3, h4, div").filter { el ->
+            val t = el.ownText().trim()
+            t.length in 6..64 && Regex("""TEAMS$""", RegexOption.IGNORE_CASE).containsMatchIn(t) &&
+                !t.equals("TEAMS & SYNERGIES", ignoreCase = true) && !t.equals("TEAMS", ignoreCase = true)
+        }
+
+        val scopes = if (groupHeadings.isNotEmpty()) {
+            groupHeadings.mapNotNull { h ->
+                val container = h.parent()?.parent()?.takeIf { it.select("a[href*='/genshin-impact/characters/']").size >= 2 }
+                    ?: h.parent()
+                container?.let { h.ownText().trim() to it }
+            }.distinctBy { it.first.lowercase() }
+        } else {
+            emptyList()
+        }
+
+        for ((groupTitle, scope) in scopes) {
+            val overview = scope.select("p").firstOrNull { it.text().trim().length > 40 }?.text()?.trim().orEmpty()
+            val note = if (scope.text().contains("COMPARED SOLELY WITHIN", ignoreCase = true)) {
+                "TEAM DPS COMPARED SOLELY WITHIN THIS TEAM GROUP"
+            } else {
+                ""
+            }
+            val parsedTeams = extractRankedTeamCards(scope, groupTitle, selfSlug)
+            if (parsedTeams.isNotEmpty()) {
+                groups += TeamRankingGroup(
+                    title = groupTitle,
+                    note = note,
+                    overview = overview,
+                    teams = parsedTeams
+                )
+            }
+        }
+
+        // Single fallback group if no explicit "<TYPE> TEAMS" headers matched
+        if (groups.isEmpty()) {
+            val fallbackTeams = extractRankedTeamCards(doc, "Recommended Teams", selfSlug)
+            if (fallbackTeams.isNotEmpty()) {
+                groups += TeamRankingGroup(
+                    title = "Team Rankings",
+                    note = "",
+                    overview = "",
+                    teams = fallbackTeams
+                )
+            }
+        }
+
+        return groups.take(6)
+    }
+
+    private fun extractRankedTeamCards(scope: Element, groupName: String, selfSlug: String): List<TeamComp> {
+        val comps = mutableListOf<TeamComp>()
+        val seen = mutableSetOf<String>()
+
+        val candidateCards = scope.select("div, article, section").filter { box ->
+            val links = box.select("a[href*='/genshin-impact/characters/']")
+                .mapNotNull { Regex("""/genshin-impact/characters/([a-z0-9-]+)""").find(it.attr("href"))?.groupValues?.getOrNull(1) }
+                .distinct()
+            val hasDpsPct = Regex("""\b\d{1,3}(?:\.\d)?%""").containsMatchIn(box.text())
+            val hasInnerSame = box.children().any { child ->
+                child.select("a[href*='/genshin-impact/characters/']")
+                    .mapNotNull { Regex("""/genshin-impact/characters/([a-z0-9-]+)""").find(it.attr("href"))?.groupValues?.getOrNull(1) }
+                    .distinct().size == links.size && links.size in 2..4
+            }
+            links.size in 2..4 && !hasInnerSame && (hasDpsPct || box.text().contains("Rotation", true))
+        }
+
+        for (box in candidateCards) {
+            val members = box.select("a[href*='/genshin-impact/characters/']").mapNotNull { link ->
+                val mSlug = Regex("""/genshin-impact/characters/([a-z0-9-]+)""").find(link.attr("href"))
+                    ?.groupValues?.getOrNull(1) ?: return@mapNotNull null
+                val tileText = link.parent()?.takeIf { it.text().length <= 60 }?.text() ?: link.text()
+                val con = Regex("""\b(C[0-6])\b""").find(tileText)?.groupValues?.getOrNull(1) ?: "C0"
+                val er = Regex("""(\d{2,3}\s*ER)""", RegexOption.IGNORE_CASE).find(tileText)?.groupValues?.getOrNull(1)?.uppercase().orEmpty()
+                val img = link.selectFirst("img")
+                val imgUrl = resolveImageUrl(img?.attr("src").orEmpty())
+                val rawName = link.text().trim()
+                    .replace(Regex("""\bC[0-6]\b"""), "")
+                    .replace(Regex("""\d{2,3}\s*ER""", RegexOption.IGNORE_CASE), "")
+                    .trim()
+                val elem = knownElements.firstOrNull {
+                    rawName.contains(it, ignoreCase = true) ||
+                        link.outerHtml().contains(it, ignoreCase = true) ||
+                        tileText.contains(it, ignoreCase = true)
+                } ?: "Unknown"
+                val cleanName = rawName.replace(Regex("""\b(Pyro|Hydro|Anemo|Electro|Dendro|Cryo|Geo)\b""", RegexOption.IGNORE_CASE), "")
+                    .trim()
+                    .ifBlank { mSlug.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) } }
+                TeamMember(
+                    name = cleanName,
+                    slug = mSlug,
+                    element = elem,
+                    constellation = con,
+                    erRequirement = er,
+                    imageUrl = imgUrl
+                )
+            }.distinctBy { it.slug }.take(4)
+
+            if (members.size < 2) continue
+            val boxText = box.text()
+            val title = box.selectFirst("h3, h4, h5, strong")?.text()?.trim()
+                ?.takeIf { it.length in 3..64 && members.none { m -> it.equals(m.name, true) } }
+                ?: "Team ${comps.size + 1}"
+            val sig = "${title.lowercase()}|${members.map { it.slug }.sorted().joinToString(",")}"
+            if (!seen.add(sig)) continue
+
+            val relDps = Regex("""\b(100(?:\.0)?%|\d{1,2}(?:\.\d{1,2})?%)""").find(boxText)?.groupValues?.getOrNull(1).orEmpty()
+            val rotDuration = Regex("""(\d{1,2}(?:\.\d{1,2})?s(?:\s*\([^)]+\))?)""").find(boxText)?.groupValues?.getOrNull(1).orEmpty()
+            val desc = box.select("p").firstOrNull { it.text().trim().length > 20 }?.text()?.trim().orEmpty()
+            val tagLabel = Regex("""\(([^)]{2,24})\)""").find(title)?.groupValues?.getOrNull(1)?.uppercase().orEmpty()
+
+            comps += TeamComp(
+                title = title,
+                tagLabel = tagLabel,
+                description = desc.take(500),
+                relativeDpsPercent = relDps,
+                rotationDuration = rotDuration,
+                groupName = groupName,
+                members = members
+            )
+        }
+        return comps.take(20)
+    }
+
+    // --- Optional Gatsby page-data.json structured helpers (gracefully return empty on schema changes) ---
+
+    private fun extractPageDataUnitNode(pageDataJson: String): JSONObject? = runCatching {
+        val root = JSONObject(pageDataJson)
+        val data = root.optJSONObject("result")?.optJSONObject("data") ?: return@runCatching null
+        val keys = data.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val obj = data.optJSONObject(k) ?: continue
+            val nodes = obj.optJSONArray("nodes")
+            if (nodes != null && nodes.length() > 0) return@runCatching nodes.optJSONObject(0)
+            if (obj.has("name") || obj.has("slug")) return@runCatching obj
+        }
+        null
+    }.getOrNull()
+
+    private fun extractLevelStatsFromPageData(pageDataJson: String): List<LevelStatSnapshot> = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching emptyList()
+        val arr = node.optJSONArray("stats") ?: node.optJSONArray("levelStats") ?: return@runCatching emptyList()
+        val out = mutableListOf<LevelStatSnapshot>()
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            val lvl = s.optString("level", s.optString("lvl", ""))
+            val hp = s.optString("hp", s.optString("baseHp", ""))
+            val atk = s.optString("atk", s.optString("baseAtk", ""))
+            val def = s.optString("def", s.optString("baseDef", ""))
+            if (lvl.isNotBlank() && (hp.isNotBlank() || atk.isNotBlank())) {
+                out += LevelStatSnapshot(
+                    level = lvl,
+                    hp = hp,
+                    atk = atk,
+                    def = def,
+                    ascensionStatLabel = s.optString("ascensionStat", ""),
+                    ascensionStatValue = s.optString("ascensionValue", "")
+                )
+            }
+        }
+        out
+    }.getOrDefault(emptyList())
+
+    private fun extractAscensionSummaryFromPageData(pageDataJson: String): String = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching ""
+        node.optString("ascensionStatSummary", node.optString("ascensionStat", ""))
+    }.getOrDefault("")
+
+    private fun extractMaterialsFromPageData(pageDataJson: String, isTalent: Boolean): List<MaterialItem> = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching emptyList()
+        val key = if (isTalent) "talentMaterials" else "ascensionMaterials"
+        val arr = node.optJSONArray(key) ?: return@runCatching emptyList()
+        val out = mutableListOf<MaterialItem>()
+        for (i in 0 until arr.length()) {
+            val m = arr.optJSONObject(i) ?: continue
+            val name = m.optString("name", "")
+            val amount = m.optString("amount", m.optString("count", ""))
+            if (name.isNotBlank()) {
+                out += MaterialItem(
+                    name = name,
+                    amount = amount,
+                    note = m.optString("source", m.optString("note", "")),
+                    iconUrl = resolveImageUrl(m.optString("icon", m.optString("imageUrl", "")))
+                )
+            }
+        }
+        out
+    }.getOrDefault(emptyList())
+
+    private fun extractWeaponsFromPageData(pageDataJson: String): List<WeaponRanking> = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching emptyList()
+        val arr = node.optJSONArray("weapons") ?: node.optJSONArray("weaponRankings") ?: return@runCatching emptyList()
+        val out = mutableListOf<WeaponRanking>()
+        for (i in 0 until arr.length()) {
+            val w = arr.optJSONObject(i) ?: continue
+            val name = w.optString("name", "")
+            if (name.isBlank()) continue
+            out += WeaponRanking(
+                name = name,
+                refinement = w.optString("refinement", "R1"),
+                rarity = w.optInt("rarity", 5),
+                teamPercent = w.optString("teamPercent", w.optString("percent", "")),
+                soloPercent = w.optString("soloPercent", ""),
+                context = w.optString("context", ""),
+                notes = w.optString("notes", ""),
+                iconUrl = resolveImageUrl(w.optString("icon", ""))
+            )
+        }
+        out
+    }.getOrDefault(emptyList())
+
+    private fun extractEnkaStatsFromPageData(pageDataJson: String): ObservedStatsBundle? = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching null
+        val statsObj = node.optJSONObject("statistics") ?: node.optJSONObject("enkaStats") ?: return@runCatching null
+        val sample = statsObj.optString("sampleSize", statsObj.optString("sample", ""))
+        val date = statsObj.optString("lastUpdated", "")
+        if (sample.isBlank() && date.isBlank()) return@runCatching null
+        ObservedStatsBundle(lastStatsUpdate = date, sampleSize = sample)
+    }.getOrNull()
+
+    private fun extractTeamGroupsFromPageData(pageDataJson: String, selfSlug: String): List<TeamRankingGroup> = runCatching {
+        val node = extractPageDataUnitNode(pageDataJson) ?: return@runCatching emptyList()
+        val arr = node.optJSONArray("teamGroups") ?: node.optJSONArray("teamRankings") ?: return@runCatching emptyList()
+        val out = mutableListOf<TeamRankingGroup>()
+        for (i in 0 until arr.length()) {
+            val g = arr.optJSONObject(i) ?: continue
+            val title = g.optString("title", "").ifBlank { "Teams" }
+            val teamsArr = g.optJSONArray("teams") ?: JSONArray()
+            val comps = mutableListOf<TeamComp>()
+            for (j in 0 until teamsArr.length()) {
+                val t = teamsArr.optJSONObject(j) ?: continue
+                val membersArr = t.optJSONArray("members") ?: JSONArray()
+                val members = mutableListOf<TeamMember>()
+                for (k in 0 until membersArr.length()) {
+                    val m = membersArr.optJSONObject(k) ?: continue
+                    val mName = m.optString("name", "")
+                    val mSlug = m.optString("slug", mName.toCharacterSlug()).ifBlank { selfSlug }
+                    if (mName.isNotBlank()) {
+                        members += TeamMember(
+                            name = mName,
+                            slug = mSlug,
+                            element = m.optString("element", "Unknown"),
+                            constellation = m.optString("constellation", "C0"),
+                            erRequirement = m.optString("er", ""),
+                            imageUrl = resolveImageUrl(m.optString("icon", ""))
+                        )
+                    }
+                }
+                if (members.isNotEmpty()) {
+                    comps += TeamComp(
+                        title = t.optString("title", "Team ${j + 1}"),
+                        tagLabel = t.optString("tag", ""),
+                        description = t.optString("description", ""),
+                        relativeDpsPercent = t.optString("dpsPercent", ""),
+                        rotationDuration = t.optString("rotation", ""),
+                        gearRotationDetails = t.optString("details", ""),
+                        groupName = title,
+                        members = members
+                    )
+                }
+            }
+            if (comps.isNotEmpty()) {
+                out += TeamRankingGroup(
+                    title = title,
+                    note = g.optString("note", ""),
+                    overview = g.optString("overview", ""),
+                    teams = comps
+                )
+            }
+        }
+        out
+    }.getOrDefault(emptyList())
 
     private fun resolveImageUrl(src: String): String {
         if (src.isBlank()) return ""

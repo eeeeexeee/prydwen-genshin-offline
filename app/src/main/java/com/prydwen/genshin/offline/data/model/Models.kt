@@ -9,6 +9,12 @@ enum class TierListMode(val id: String, val label: String) {
 }
 
 @Serializable
+enum class TierListLayout(val id: String, val label: String) {
+    EDITORIAL("editorial", "Editorial Grid"),
+    PRYDWEN_CLASSIC("prydwen_classic", "Prydwen Classic")
+}
+
+@Serializable
 data class TierEntry(
     val mode: String,
     val tier: String,
@@ -21,6 +27,7 @@ data class TierEntry(
     val constellation: String = "C0",
     val tags: List<String> = emptyList(),
     val isNew: Boolean = false,
+    val trend: String = "", // "up", "down", "watch", or ""
     val imageUrl: String = "",
     val bossKey: String = "",
     val bossName: String = ""
@@ -45,6 +52,16 @@ data class StatEntry(
 data class StatTable(
     val title: String,
     val rows: List<StatEntry> = emptyList()
+)
+
+@Serializable
+data class LevelStatSnapshot(
+    val level: String,
+    val hp: String,
+    val atk: String,
+    val def: String,
+    val ascensionStatLabel: String = "",
+    val ascensionStatValue: String = ""
 )
 
 @Serializable
@@ -77,6 +94,9 @@ data class ProfileData(
     val intro: String = "",
     val loreQuote: String = "",
     val baseStats: List<StatEntry> = emptyList(),
+    val levelStats: List<LevelStatSnapshot> = emptyList(),
+    val ascensionStatSummary: String = "",
+    val talentNote: String = "",
     val ascensionMaterials: List<MaterialItem> = emptyList(),
     val talentMaterials: List<MaterialItem> = emptyList(),
     val skills: List<SkillEntry> = emptyList(),
@@ -105,8 +125,11 @@ data class ReviewData(
 data class WeaponRanking(
     val name: String,
     val refinement: String = "R1",
+    val rarity: Int = 5,
     val teamPercent: String = "",
+    val teamLabel: String = "",
     val soloPercent: String = "",
+    val soloLabel: String = "",
     val context: String = "",
     val notes: String = "",
     val iconUrl: String = ""
@@ -132,11 +155,38 @@ data class BuildData(
 )
 
 @Serializable
+data class UsageItem(
+    val name: String,
+    val percent: String,
+    val iconUrl: String = ""
+)
+
+@Serializable
+data class MainStatUsageGroup(
+    val slot: String,
+    val stats: List<StatEntry> = emptyList()
+)
+
+@Serializable
+data class ConstellationOwnership(
+    val level: String,
+    val percent: String,
+    val iconUrl: String = ""
+)
+
+@Serializable
 data class StatisticsData(
     val overallTier: String = "—",
     val stygianTier: String = "—",
     val stygianBossTiers: List<StatEntry> = emptyList(),
     val roleSummary: String = "",
+    val lastStatsUpdate: String = "",
+    val sampleSize: String = "",
+    val dataSourceNote: String = "",
+    val topWeapons: List<UsageItem> = emptyList(),
+    val topArtifacts: List<UsageItem> = emptyList(),
+    val mainStatUsage: List<MainStatUsageGroup> = emptyList(),
+    val constellationOwnership: List<ConstellationOwnership> = emptyList(),
     val statBars: List<StatEntry> = emptyList(),
     val endgameNotes: List<String> = emptyList(),
     val benchmarkTargets: List<StatEntry> = emptyList(),
@@ -149,6 +199,8 @@ data class TeamMember(
     val slug: String,
     val element: String = "Unknown",
     val role: String = "",
+    val constellation: String = "C0",
+    val erRequirement: String = "",
     val isSubstitute: Boolean = false,
     val imageUrl: String = ""
 )
@@ -156,9 +208,22 @@ data class TeamMember(
 @Serializable
 data class TeamComp(
     val title: String,
+    val tagLabel: String = "",
     val archetype: String = "",
     val description: String = "",
+    val relativeDpsPercent: String = "",
+    val rotationDuration: String = "",
+    val gearRotationDetails: String = "",
+    val groupName: String = "",
     val members: List<TeamMember> = emptyList()
+)
+
+@Serializable
+data class TeamRankingGroup(
+    val title: String,
+    val note: String = "",
+    val overview: String = "",
+    val teams: List<TeamComp> = emptyList()
 )
 
 @Serializable
@@ -173,6 +238,7 @@ data class SynergyItem(
 @Serializable
 data class TeamsData(
     val overview: String = "",
+    val rankingGroups: List<TeamRankingGroup> = emptyList(),
     val teams: List<TeamComp> = emptyList(),
     val synergies: List<SynergyItem> = emptyList()
 )

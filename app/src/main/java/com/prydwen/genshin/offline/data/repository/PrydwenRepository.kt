@@ -177,23 +177,40 @@ class PrydwenRepository(
         dao.clearSyncedCharacters()
     }
 
+    private val pendingBrowserPayloads = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val _payloadVersion = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    val payloadVersion: Flow<Long> = _payloadVersion
+
+    fun stashBrowserPayload(key: String, payload: String) {
+        pendingBrowserPayloads[key] = payload
+        _payloadVersion.value = _payloadVersion.value + 1L
+    }
+
+    fun consumeBrowserPayload(key: String): String? = pendingBrowserPayloads.remove(key)
+
     private suspend fun enrichCharacterWithRoomImages(detail: CharacterDetail): CharacterDetail {
         val lookupEntries = dao.getEntriesWithImages()
         val imgBySlug = lookupEntries.associate { it.slug to it.imageUrl }
         val elemBySlug = lookupEntries.associate { it.slug to it.element }
+        fun enrichMember(m: com.prydwen.genshin.offline.data.model.TeamMember): com.prydwen.genshin.offline.data.model.TeamMember {
+            val fallbackImg = imgBySlug[m.slug].orEmpty()
+            val fallbackElem = elemBySlug[m.slug].orEmpty()
+            return m.copy(
+                imageUrl = m.imageUrl.ifBlank { fallbackImg },
+                element = if (m.element.equals("Unknown", ignoreCase = true) && fallbackElem.isNotBlank()) {
+                    fallbackElem
+                } else {
+                    m.element
+                }
+            )
+        }
         val updatedTeams = detail.teams.teams.map { comp ->
-            comp.copy(
-                members = comp.members.map { m ->
-                    val fallbackImg = imgBySlug[m.slug].orEmpty()
-                    val fallbackElem = elemBySlug[m.slug].orEmpty()
-                    m.copy(
-                        imageUrl = m.imageUrl.ifBlank { fallbackImg },
-                        element = if (m.element.equals("Unknown", ignoreCase = true) && fallbackElem.isNotBlank()) {
-                            fallbackElem
-                        } else {
-                            m.element
-                        }
-                    )
+            comp.copy(members = comp.members.map(::enrichMember))
+        }
+        val updatedGroups = detail.teams.rankingGroups.map { group ->
+            group.copy(
+                teams = group.teams.map { comp ->
+                    comp.copy(members = comp.members.map(::enrichMember))
                 }
             )
         }
@@ -211,7 +228,11 @@ class PrydwenRepository(
         }
         return detail.copy(
             imageUrl = detail.imageUrl.ifBlank { imgBySlug[detail.slug].orEmpty() },
-            teams = detail.teams.copy(teams = updatedTeams, synergies = updatedSynergies)
+            teams = detail.teams.copy(
+                rankingGroups = updatedGroups,
+                teams = updatedTeams,
+                synergies = updatedSynergies
+            )
         )
     }
 

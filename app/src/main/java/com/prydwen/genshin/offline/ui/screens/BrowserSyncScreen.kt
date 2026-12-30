@@ -39,7 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +65,7 @@ fun BrowserSyncScreen(
     url: String,
     multiSaveBosses: List<StygianBoss> = emptyList(),
     initialBossKey: String = "",
+    captureAllTabs: Boolean = false,
     statusToast: String? = null,
     onClearToast: () -> Unit = {},
     onBack: () -> Unit,
@@ -72,8 +75,10 @@ fun BrowserSyncScreen(
     var currentTitle by remember { mutableStateOf("Prydwen Browser View") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var selectedBossKey by remember { mutableStateOf(initialBossKey) }
+    var isCapturing by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val isMultiSave = multiSaveBosses.isNotEmpty()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(statusToast) {
         statusToast?.let { msg ->
@@ -156,6 +161,13 @@ fun BrowserSyncScreen(
                             )
                         }
                     }
+                } else if (captureAllTabs) {
+                    Text(
+                        text = "Wait for the character page to finish loading, then tap Save Full Guide to capture all 5 tabs offline.",
+                        fontSize = 11.sp,
+                        color = PrydwenColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
                 }
                 HorizontalDivider(color = PrydwenColors.Border, thickness = 1.dp)
             }
@@ -163,18 +175,30 @@ fun BrowserSyncScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    webViewRef?.evaluateJavascript(
-                        "(function() { return document.documentElement.outerHTML; })();"
-                    ) { result ->
-                        val decoded = runCatching {
-                            if (result != null && result != "null") {
-                                JSONTokener(result).nextValue() as? String
+                    val wv = webViewRef ?: return@ExtendedFloatingActionButton
+                    if (isCapturing) return@ExtendedFloatingActionButton
+                    isCapturing = true
+                    if (captureAllTabs) {
+                        captureCharacterBundle(wv) { bundle ->
+                            isCapturing = false
+                            if (!bundle.isNullOrBlank()) {
+                                onSaveHtml(bundle, selectedBossKey)
                             } else {
-                                null
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Page wasn't ready yet. Wait for it to load and retry.")
+                                }
                             }
-                        }.getOrNull()
-                        if (!decoded.isNullOrBlank()) {
-                            onSaveHtml(decoded, selectedBossKey)
+                        }
+                    } else {
+                        capturePageHtmlChunked(wv) { html ->
+                            isCapturing = false
+                            if (!html.isNullOrBlank()) {
+                                onSaveHtml(html, selectedBossKey)
+                            } else {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Couldn't read page HTML. Retry after it finishes loading.")
+                                }
+                            }
                         }
                     }
                 },
@@ -184,7 +208,13 @@ fun BrowserSyncScreen(
                 icon = { Icon(Icons.Rounded.DownloadDone, contentDescription = null) },
                 text = {
                     Text(
-                        text = if (isMultiSave) "Save Boss Offline" else "Save Page Offline",
+                        text = when {
+                            isCapturing && captureAllTabs -> "Capturing 5 Tabs…"
+                            isCapturing -> "Saving…"
+                            isMultiSave -> "Save Boss Offline"
+                            captureAllTabs -> "Save Full Guide"
+                            else -> "Save Page Offline"
+                        },
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -196,7 +226,13 @@ fun BrowserSyncScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (progress in 1..99) {
+            if (isCapturing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = PrydwenColors.Accent,
+                    trackColor = PrydwenColors.SlateSurface
+                )
+            } else if (progress in 1..99) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },
                     modifier = Modifier.fillMaxWidth(),
@@ -211,6 +247,10 @@ fun BrowserSyncScreen(
                         WebView(context).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            settings.userAgentString =
+                                "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
                             webViewClient = object : WebViewClient() {}
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -228,6 +268,160 @@ fun BrowserSyncScreen(
                 )
             }
         }
+    }
+}
+
+private fun decodeJsString(result: String?): String? = runCatching {
+    if (result != null && result != "null") {
+        JSONTokener(result).nextValue() as? String
+    } else {
+        null
+    }
+}.getOrNull()
+
+private fun readWindowPayloadInChunks(
+    webView: WebView,
+    varName: String,
+    onDone: (String?) -> Unit
+) {
+    webView.evaluateJavascript("(function(){ return (window.$varName || '').length; })();") { lenRaw ->
+        val totalLen = lenRaw?.trim()?.toIntOrNull() ?: 0
+        if (totalLen <= 0) {
+            onDone(null)
+            return@evaluateJavascript
+        }
+        val chunkSize = 200_000
+        val builder = StringBuilder(totalLen)
+        fun fetchChunk(offset: Int) {
+            if (offset >= totalLen) {
+                webView.evaluateJavascript("delete window.$varName;", null)
+                onDone(builder.toString())
+                return
+            }
+            val end = (offset + chunkSize).coerceAtMost(totalLen)
+            webView.evaluateJavascript(
+                "(function(){ return (window.$varName || '').slice($offset, $end); })();"
+            ) { rawChunk ->
+                val part = decodeJsString(rawChunk)
+                if (part == null) {
+                    onDone(if (builder.isNotEmpty()) builder.toString() else null)
+                    return@evaluateJavascript
+                }
+                builder.append(part)
+                fetchChunk(end)
+            }
+        }
+        fetchChunk(0)
+    }
+}
+
+private fun capturePageHtmlChunked(webView: WebView, onDone: (String?) -> Unit) {
+    webView.evaluateJavascript(
+        "(function(){ window.__prydwenHtml = document.documentElement.outerHTML; return window.__prydwenHtml.length; })();"
+    ) {
+        readWindowPayloadInChunks(webView, "__prydwenHtml", onDone)
+    }
+}
+
+private fun captureCharacterBundle(webView: WebView, onDone: (String?) -> Unit) {
+    val js = """
+        (function() {
+          window.__prydwenBundleReady = 'pending';
+          window.__prydwenBundle = '';
+          (async function() {
+            const wait = (ms) => new Promise(r => setTimeout(r, ms));
+            let pageDataJson = '';
+            try {
+              const p = location.pathname.replace(/\/?$/, '/');
+              const candidates = ['/page-data' + p + 'page-data.json'];
+              for (const u of candidates) {
+                const resp = await fetch(u, { credentials: 'same-origin' });
+                if (resp.ok) {
+                  pageDataJson = await resp.text();
+                  break;
+                }
+              }
+            } catch (e) {}
+
+            const tabKeys = [
+              { key: 'profile', match: /^profile$/i },
+              { key: 'review', match: /^review$/i },
+              { key: 'build', match: /^build$/i },
+              { key: 'statistics', match: /^statistics$/i },
+              { key: 'teams', match: /teams/i }
+            ];
+            const tabs = {};
+            const buttons = Array.from(document.querySelectorAll('button, [role="tab"], a'));
+            const mainRoot = () => document.querySelector('main') || document.querySelector('#___gatsby') || document.body;
+
+            let initialBtn = buttons.find(b =>
+              b.getAttribute('aria-selected') === 'true' ||
+              b.classList.contains('active') ||
+              b.getAttribute('data-state') === 'active'
+            );
+
+            for (const tk of tabKeys) {
+              const btn = buttons.find(b => {
+                const txt = (b.innerText || b.textContent || '').trim().replace(/\s+/g, ' ');
+                return txt.length <= 28 && tk.match.test(txt);
+              });
+              if (btn) {
+                try {
+                  btn.click();
+                  await wait(280);
+                  tabs[tk.key] = mainRoot().innerHTML || '';
+                } catch (e) {}
+              }
+            }
+            if (initialBtn) {
+              try { initialBtn.click(); } catch (e) {}
+            }
+
+            // Expand collapsed Material accordions if still closed so we capture full rows too
+            const payload = {
+              __prydwenBundle: true,
+              url: location.href,
+              pageDataJson: pageDataJson,
+              tabs: tabs,
+              html: document.documentElement.outerHTML
+            };
+            window.__prydwenBundle = JSON.stringify(payload);
+            window.__prydwenBundleReady = 'done';
+          })().catch(() => {
+            try {
+              window.__prydwenBundle = JSON.stringify({
+                __prydwenBundle: true,
+                url: location.href,
+                pageDataJson: '',
+                tabs: {},
+                html: document.documentElement.outerHTML
+              });
+            } catch (e) {}
+            window.__prydwenBundleReady = 'done';
+          });
+          return 'started';
+        })();
+    """.trimIndent()
+
+    webView.evaluateJavascript(js) {
+        fun poll(attempts: Int) {
+            if (attempts > 40) {
+                capturePageHtmlChunked(webView, onDone)
+                return
+            }
+            webView.evaluateJavascript("(function(){ return window.__prydwenBundleReady || ''; })();") { statusRaw ->
+                val status = decodeJsString(statusRaw).orEmpty()
+                if (status == "done") {
+                    readWindowPayloadInChunks(webView, "__prydwenBundle") { jsonStr ->
+                        webView.evaluateJavascript("delete window.__prydwenBundleReady;", null)
+                        onDone(jsonStr)
+                    }
+                } else {
+                    webView.postDelayed({ poll(attempts + 1) }, 250L)
+                }
+            }
+        }
+        webView.postDelayed({ poll(0) }, 350L)
     }
 }
 

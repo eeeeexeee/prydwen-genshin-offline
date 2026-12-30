@@ -73,10 +73,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prydwen.genshin.offline.data.local.AppSettings
 import com.prydwen.genshin.offline.data.model.TierEntry
+import com.prydwen.genshin.offline.data.model.TierListLayout
 import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.data.remote.PrydwenNetworkClient
 import com.prydwen.genshin.offline.ui.components.CharacterPortraitCard
 import com.prydwen.genshin.offline.ui.components.ElementIconBadge
+import com.prydwen.genshin.offline.ui.components.PrydwenClassicCard
 import com.prydwen.genshin.offline.ui.components.TierBadge
 import com.prydwen.genshin.offline.ui.components.VerificationRequiredDialog
 import com.prydwen.genshin.offline.ui.theme.PrydwenColors
@@ -397,15 +399,31 @@ fun TierListScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (settings.tierListLayout == TierListLayout.PRYDWEN_CLASSIC) 6.dp else 12.dp
+                    )
                 ) {
+                    if (settings.tierListLayout == TierListLayout.PRYDWEN_CLASSIC) {
+                        item(key = "classic_role_header") {
+                            ClassicRoleHeaderRow(settings = settings)
+                        }
+                    }
                     items(groupedByTier, key = { it.first }) { (tier, tierItems) ->
-                        TierMatrixBlock(
-                            tier = tier,
-                            items = tierItems,
-                            settings = settings,
-                            onCharacterClick = onCharacterClick
-                        )
+                        if (settings.tierListLayout == TierListLayout.PRYDWEN_CLASSIC) {
+                            PrydwenClassicTierBlock(
+                                tier = tier,
+                                items = tierItems,
+                                settings = settings,
+                                onCharacterClick = onCharacterClick
+                            )
+                        } else {
+                            TierMatrixBlock(
+                                tier = tier,
+                                items = tierItems,
+                                settings = settings,
+                                onCharacterClick = onCharacterClick
+                            )
+                        }
                     }
                 }
             }
@@ -528,15 +546,25 @@ private fun TierMatrixBlock(
                         role.contains("Damage Support", ignoreCase = true) -> if (isNarrow) "DMG SUP" else "DAMAGE SUPPORT"
                         else -> if (isNarrow) "SUP" else "SUPPORT / SUSTAIN"
                     }
+                    val headerBg = if (settings.tintRoleColumns) {
+                        PrydwenColors.roleHeaderTint(role)
+                    } else {
+                        Color(0xFF111419)
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .background(headerBg)
                             .padding(horizontal = 4.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            color = PrydwenColors.TextMuted,
+                            color = if (settings.tintRoleColumns) {
+                                PrydwenColors.roleColor(role).copy(alpha = 0.9f)
+                            } else {
+                                PrydwenColors.TextMuted
+                            },
                             fontSize = if (isNarrow) 8.5.sp else 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp,
@@ -564,16 +592,23 @@ private fun TierMatrixBlock(
             ) {
                 roleOrder.forEachIndexed { index, role ->
                     val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
+                    val colBg = if (settings.tintRoleColumns) {
+                        PrydwenColors.roleColumnTint(role)
+                    } else {
+                        PrydwenColors.SlateSurface
+                    }
                     RoleColumn(
                         items = roleItems,
                         cardsPerRow = cardsPerCol,
                         cardWidth = computedCardWidth,
                         cellGap = cellGap,
                         settings = settings,
+                        useClassicCard = false,
                         onCharacterClick = onCharacterClick,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .background(colBg)
                             .padding(colPadding)
                     )
                     if (index < roleOrder.lastIndex) {
@@ -608,7 +643,7 @@ private fun TierMatrixBlock(
                     extraItems.chunked(extraCols).forEach { rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(cellGap)
+                            horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.Start)
                         ) {
                             rowItems.forEach { entry ->
                                 CharacterPortraitCard(
@@ -632,24 +667,176 @@ private fun TierMatrixBlock(
 }
 
 @Composable
+private fun ClassicRoleHeaderRow(settings: AppSettings) {
+    val tierRailWidth = 34.dp
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(PrydwenColors.SlateSurface)
+            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+    ) {
+        val isNarrow = settings.compactRoleHeaders || maxWidth < 460.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(tierRailWidth)
+                    .background(PrydwenColors.SlateElevated)
+                    .padding(vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("TIER", color = PrydwenColors.TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+            }
+            roleOrder.forEachIndexed { idx, role ->
+                val label = when {
+                    role.contains("On-Field", ignoreCase = true) -> if (isNarrow) "DPS" else "ON-FIELD DPS"
+                    role.contains("Damage Support", ignoreCase = true) -> if (isNarrow) "DMG SUP" else "DAMAGE SUPPORT"
+                    else -> if (isNarrow) "SUP" else "SUPPORT / SUSTAIN"
+                }
+                val bg = if (settings.tintRoleColumns) PrydwenColors.roleHeaderTint(role) else PrydwenColors.SlateElevated
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(bg)
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = if (settings.tintRoleColumns) PrydwenColors.roleColor(role) else PrydwenColors.TextSecondary,
+                        fontSize = if (isNarrow) 8.5.sp else 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (idx < roleOrder.lastIndex) {
+                    VerticalDivider(modifier = Modifier.fillMaxHeight(), thickness = 1.dp, color = PrydwenColors.Hairline)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Prydwen Classic layout matching the attached screenshot:
+ * full-height solid colored vertical tier sidebar + 3 left-aligned role columns
+ * with optional mild tints and square cards + uppercase tags underneath.
+ */
+@Composable
+private fun PrydwenClassicTierBlock(
+    tier: String,
+    items: List<TierEntry>,
+    settings: AppSettings,
+    onCharacterClick: (String) -> Unit
+) {
+    val tierRailWidth = 34.dp
+    val railColor = PrydwenColors.classicTierColor(tier)
+    val maxCardWidth = settings.cardWidthDp.dp
+    val cellGap = 3.dp
+    val colPadding = 3.dp
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(PrydwenColors.SlateSurface)
+            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+    ) {
+        val boardWidth = maxWidth - tierRailWidth - 4.dp
+        val colInnerWidth = (boardWidth / 3f) - (colPadding * 2)
+        val autoCardsPerCol = ((colInnerWidth + cellGap + 0.5.dp) / (maxCardWidth + cellGap))
+            .toInt()
+            .coerceAtLeast(1)
+        val cardsPerCol = if (settings.cardsPerRoleColumn > 0) {
+            settings.cardsPerRoleColumn
+        } else {
+            autoCardsPerCol
+        }
+        val slotWidth = ((colInnerWidth - (cellGap * (cardsPerCol - 1))) / cardsPerCol)
+            .coerceAtLeast(24.dp)
+        val computedCardWidth = slotWidth.coerceAtMost(maxCardWidth)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(tierRailWidth)
+                    .fillMaxHeight()
+                    .background(railColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = tier,
+                    color = Color(0xFF141518),
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = if (tier.length > 2) 10.5.sp else 13.sp,
+                    maxLines = 1
+                )
+            }
+
+            roleOrder.forEachIndexed { index, role ->
+                val roleItems = items.filter { it.role.equals(role, ignoreCase = true) }
+                val colBg = if (settings.tintRoleColumns) {
+                    PrydwenColors.roleColumnTint(role)
+                } else {
+                    PrydwenColors.SlateSurface
+                }
+                RoleColumn(
+                    items = roleItems,
+                    cardsPerRow = cardsPerCol,
+                    cardWidth = computedCardWidth,
+                    cellGap = cellGap,
+                    settings = settings,
+                    useClassicCard = true,
+                    onCharacterClick = onCharacterClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(colBg)
+                        .padding(colPadding)
+                )
+                if (index < roleOrder.lastIndex) {
+                    VerticalDivider(
+                        modifier = Modifier.fillMaxHeight(),
+                        thickness = 1.dp,
+                        color = PrydwenColors.ObsidianBg
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun RoleColumn(
     items: List<TierEntry>,
     cardsPerRow: Int,
     cardWidth: Dp,
     cellGap: Dp,
     settings: AppSettings,
+    useClassicCard: Boolean = false,
     onCharacterClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (items.isEmpty()) {
         Box(
             modifier = modifier.padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.TopStart
         ) {
             Text(
                 text = "—",
                 color = PrydwenColors.TextMuted.copy(alpha = 0.45f),
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                modifier = Modifier.padding(start = 4.dp)
             )
         }
         return
@@ -657,26 +844,38 @@ private fun RoleColumn(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(cellGap),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(if (useClassicCard) 5.dp else cellGap),
+        horizontalAlignment = Alignment.Start
     ) {
         items.chunked(cardsPerRow).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.CenterHorizontally)
+                horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.Start)
             ) {
                 rowItems.forEach { entry ->
-                    CharacterPortraitCard(
-                        entry = entry,
-                        onClick = { onCharacterClick(entry.slug) },
-                        compact = true,
-                        cardWidthHint = cardWidth,
-                        showConstellation = settings.showConstellationBadge,
-                        showElementIcon = settings.showElementIcon,
-                        showNameplate = settings.showNameplate,
-                        showNewBadge = settings.showNewBadge,
-                        modifier = Modifier.width(cardWidth)
-                    )
+                    if (useClassicCard) {
+                        PrydwenClassicCard(
+                            entry = entry,
+                            onClick = { onCharacterClick(entry.slug) },
+                            cardWidthHint = cardWidth,
+                            showConstellation = settings.showConstellationBadge,
+                            showElementIcon = settings.showElementIcon,
+                            showNewBadge = settings.showNewBadge,
+                            modifier = Modifier.width(cardWidth)
+                        )
+                    } else {
+                        CharacterPortraitCard(
+                            entry = entry,
+                            onClick = { onCharacterClick(entry.slug) },
+                            compact = true,
+                            cardWidthHint = cardWidth,
+                            showConstellation = settings.showConstellationBadge,
+                            showElementIcon = settings.showElementIcon,
+                            showNameplate = settings.showNameplate,
+                            showNewBadge = settings.showNewBadge,
+                            modifier = Modifier.width(cardWidth)
+                        )
+                    }
                 }
             }
         }

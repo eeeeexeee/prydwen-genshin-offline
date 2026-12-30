@@ -286,6 +286,172 @@ fun CharacterPortraitCard(
     }
 }
 
+/**
+ * Prydwen Classic tier list tile matching the website screenshot:
+ * square portrait, dark element square top-left, NEW/trend badge top-right,
+ * constellation badge bottom-right, and compact uppercase tags underneath.
+ */
+@Composable
+fun PrydwenClassicCard(
+    entry: TierEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    cardWidthHint: Dp? = null,
+    showConstellation: Boolean = true,
+    showElementIcon: Boolean = true,
+    showNewBadge: Boolean = true
+) {
+    val hasElement = PrydwenColors.isKnownElement(entry.element)
+    val rarityGradient = if (entry.rarity >= 5) {
+        Brush.verticalGradient(listOf(Color(0xFFCBB894), Color(0xFF8C7352)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF8F6FB8), Color(0xFF5A4278)))
+    }
+    val initials = entry.name
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifBlank { "?" }
+
+    val widthDp = cardWidthHint?.value
+    val isTiny = widthDp != null && widthDp < 46f
+    val elemBoxSize = if (isTiny) 12.dp else 15.dp
+    val conFont = if (isTiny) 6.5.sp else 8.sp
+    val tagFont = if (isTiny) 6.5.sp else 7.5.sp
+
+    Column(
+        modifier = modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .background(rarityGradient)
+        ) {
+            if (entry.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = entry.imageUrl,
+                    contentDescription = entry.name,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = initials,
+                        color = Color(0xFF1A1D24),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (isTiny) 12.sp else 15.sp
+                    )
+                }
+            }
+
+            // Top-left dark element icon square
+            if (showElementIcon && hasElement) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .size(elemBoxSize)
+                        .background(Color(0xDD12141A)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ElementIconBadge(
+                        element = entry.element,
+                        size = elemBoxSize * 0.8f,
+                        withBackdrop = false
+                    )
+                }
+            }
+
+            // Top-right NEW badge or trend arrow (up/down/watch)
+            if (showNewBadge && entry.isNew) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .background(Color(0xFFE05252))
+                        .padding(horizontal = if (isTiny) 2.5.dp else 3.5.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "NEW",
+                        color = Color.White,
+                        fontSize = if (isTiny) 5.5.sp else 6.8.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = if (isTiny) 6.5.sp else 7.8.sp
+                    )
+                }
+            } else if (entry.trend.isNotBlank()) {
+                val (bg, symbol) = when (entry.trend) {
+                    "up" -> Color(0xFF4CA978) to "↑"
+                    "down" -> Color(0xFFE05252) to "↓"
+                    "watch" -> Color(0xFFE05252) to "◉"
+                    else -> Color.Transparent to ""
+                }
+                if (symbol.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(elemBoxSize)
+                            .background(bg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = symbol,
+                            color = Color.White,
+                            fontSize = if (isTiny) 7.5.sp else 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            lineHeight = 9.sp
+                        )
+                    }
+                }
+            }
+
+            // Bottom-right constellation tag (C0 / C1 / C2 / C6)
+            if (showConstellation) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .background(Color(0xD8151820))
+                        .padding(horizontal = if (isTiny) 2.dp else 3.dp, vertical = 0.5.dp)
+                ) {
+                    Text(
+                        text = entry.constellation,
+                        color = Color.White,
+                        fontSize = conFont,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = (conFont.value + 1f).sp
+                    )
+                }
+            }
+        }
+
+        // Uppercase tag labels directly beneath portrait (matching Prydwen Classic)
+        if (entry.tags.isNotEmpty()) {
+            val tagText = entry.tags.joinToString(", ") { it.uppercase() }
+            val tagColor = if (entry.tags.any { it.contains("expert", true) || it.contains("partner", true) }) {
+                Color(0xFFE0A458)
+            } else {
+                Color(0xFF63C79A)
+            }
+            Text(
+                text = tagText,
+                color = tagColor,
+                fontSize = tagFont,
+                fontWeight = FontWeight.Bold,
+                lineHeight = (tagFont.value + 1.5f).sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 1.dp)
+            )
+        }
+    }
+}
+
 @Composable
 fun CharacterAvatar(
     name: String,

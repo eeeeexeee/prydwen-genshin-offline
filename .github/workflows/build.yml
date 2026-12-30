@@ -115,11 +115,11 @@ jobs:
           Standalone offline-first Android release of **Prydwen Genshin**.
 
           ### Highlights
-          - **Persistent App Signing Key:** Future updates install cleanly over this version without uninstalling (one final uninstall is needed if upgrading from an older unsigned/debug-key APK)
-          - **Multi-Column Role Packing + Column Control:** Lower card size floor (\`40–112 dp\`, default \`52 dp\`), tighter grid margins so 2+ cards fit per DPS / Support / Sustain column on phones, plus an **Auto / 1 / 2 / 3** Cards per Role Column selector in Settings
-          - **Real Genshin Impact Element Icons:** Authentic official vector emblems for Pyro, Hydro, Anemo, Electro, Dendro, Cryo, and Geo
-          - **3-Boss Stygian Onslaught + Detailed 5-Tab Character Guides:** Per-boss tier lists, materials, skills, passives, constellations, weapons/artifacts with icons, stats tables, and full team comps
-          - **Offline-First & Private:** Room SQLite cache, manual Sync + Last Updated timestamp, no ads, no logins, no telemetry
+          - **Selectable Tier List Layout (Settings):** Switch between **Editorial Grid** and **Prydwen Classic** (full-height colored left tier sidebar, element badge top-left, NEW/trend badge top-right, C0–C6 bottom-right, uppercase tags underneath) — all cards left-aligned in both layouts
+          - **Toggleable Role Column Tints:** Optional mild distinct background tints for DPS, Damage Support, and Sustain columns in Settings
+          - **Full Multi-Tab Character Sync:** Browser View now captures all 5 character tabs + Gatsby \`page-data.json\` using chunked in-memory transfer (fixing missing data & Android 1 MB handoff limits)
+          - **Redesigned Character Guide Tabs:** Interactive **Level Stats** slider + collapsible dual-table **Ascension & Talent Materials** (**Profile**), stacked rarity-gradient **Weapon Ranking** cards with Team/Solo % (**Build**), **Observed Enka Profile Data** with Top Weapons/Artifacts/Main Stats/Constellation Ownership (**Statistics**), and **Ranked Team Groups only** with 4 clickable tiles, C0–C6/ER tags, DPS % bars & expandable Gear/Rotation footer (**Teams**)
+          - **Persistent Signing Key:** Updates cleanly over \`v1.6\` without uninstalling!
 
           ### Checksum & Signature
           - \`${{ steps.apk.outputs.path }}\` (${{ steps.apk.outputs.size }})

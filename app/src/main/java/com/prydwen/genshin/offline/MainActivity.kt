@@ -50,14 +50,10 @@ class MainActivity : ComponentActivity() {
                         )
                         val state by vm.uiState.collectAsStateWithLifecycle()
 
-                        val importedHtml by backStackEntry.savedStateHandle
-                            .getStateFlow<String?>("imported_html", null)
-                            .collectAsStateWithLifecycle()
-
-                        LaunchedEffect(importedHtml) {
-                            importedHtml?.let { html ->
+                        val payloadVer by repository.payloadVersion.collectAsStateWithLifecycle(initialValue = 0L)
+                        LaunchedEffect(payloadVer) {
+                            repository.consumeBrowserPayload("tier_list")?.let { html ->
                                 vm.importHtmlFromBrowser(html)
-                                backStackEntry.savedStateHandle.remove<String>("imported_html")
                             }
                         }
 
@@ -80,7 +76,7 @@ class MainActivity : ComponentActivity() {
                                 val multi = state.selectedMode == TierListMode.STYGIAN_ONSLAUGHT
                                 val bossKey = if (multi) state.selectedBossKey else ""
                                 navController.navigate(
-                                    "browser_sync?url=${Uri.encode(url)}&multi=$multi&boss=${Uri.encode(bossKey)}"
+                                    "browser_sync?url=${Uri.encode(url)}&multi=$multi&boss=${Uri.encode(bossKey)}&target=tier_list&tabs=false"
                                 )
                             },
                             onDismissVerification = vm::dismissVerificationPrompt
@@ -121,20 +117,17 @@ class MainActivity : ComponentActivity() {
                         arguments = listOf(navArgument("slug") { type = NavType.StringType })
                     ) { backStackEntry ->
                         val slug = backStackEntry.arguments?.getString("slug").orEmpty()
+                        val targetKey = "char_$slug"
                         val vm: CharacterDetailViewModel = viewModel(
-                            key = "char_$slug",
+                            key = targetKey,
                             factory = CharacterDetailViewModel.Factory(slug, repository)
                         )
                         val state by vm.uiState.collectAsStateWithLifecycle()
 
-                        val importedHtml by backStackEntry.savedStateHandle
-                            .getStateFlow<String?>("imported_html", null)
-                            .collectAsStateWithLifecycle()
-
-                        LaunchedEffect(importedHtml) {
-                            importedHtml?.let { html ->
+                        val payloadVer by repository.payloadVersion.collectAsStateWithLifecycle(initialValue = 0L)
+                        LaunchedEffect(payloadVer) {
+                            repository.consumeBrowserPayload(targetKey)?.let { html ->
                                 vm.importHtmlFromBrowser(html)
-                                backStackEntry.savedStateHandle.remove<String>("imported_html")
                             }
                         }
 
@@ -147,23 +140,29 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate("character/${Uri.encode(teammateSlug)}")
                             },
                             onOpenBrowserSync = { url ->
-                                navController.navigate("browser_sync?url=${Uri.encode(url)}&multi=false&boss=")
+                                navController.navigate(
+                                    "browser_sync?url=${Uri.encode(url)}&multi=false&boss=&target=${Uri.encode(targetKey)}&tabs=true"
+                                )
                             },
                             onDismissVerification = vm::dismissVerificationPrompt
                         )
                     }
 
                     composable(
-                        route = "browser_sync?url={url}&multi={multi}&boss={boss}",
+                        route = "browser_sync?url={url}&multi={multi}&boss={boss}&target={target}&tabs={tabs}",
                         arguments = listOf(
                             navArgument("url") { type = NavType.StringType },
                             navArgument("multi") { type = NavType.BoolType; defaultValue = false },
-                            navArgument("boss") { type = NavType.StringType; defaultValue = "" }
+                            navArgument("boss") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("target") { type = NavType.StringType; defaultValue = "tier_list" },
+                            navArgument("tabs") { type = NavType.BoolType; defaultValue = false }
                         )
                     ) { backStackEntry ->
                         val url = backStackEntry.arguments?.getString("url").orEmpty()
                         val isMulti = backStackEntry.arguments?.getBoolean("multi") ?: false
                         val initialBoss = backStackEntry.arguments?.getString("boss").orEmpty()
+                        val targetKey = backStackEntry.arguments?.getString("target").orEmpty().ifBlank { "tier_list" }
+                        val captureAllTabs = backStackEntry.arguments?.getBoolean("tabs") ?: false
 
                         if (isMulti) {
                             val tierEntry = remember(backStackEntry) {
@@ -180,6 +179,7 @@ class MainActivity : ComponentActivity() {
                                 url = url,
                                 multiSaveBosses = tierState.stygianBosses,
                                 initialBossKey = initialBoss,
+                                captureAllTabs = false,
                                 statusToast = toast,
                                 onClearToast = { toast = null },
                                 onBack = { navController.popBackStack() },
@@ -192,11 +192,10 @@ class MainActivity : ComponentActivity() {
                         } else {
                             BrowserSyncScreen(
                                 url = url,
+                                captureAllTabs = captureAllTabs,
                                 onBack = { navController.popBackStack() },
                                 onSaveHtml = { html, _ ->
-                                    navController.previousBackStackEntry
-                                        ?.savedStateHandle
-                                        ?.set("imported_html", html)
+                                    repository.stashBrowserPayload(targetKey, html)
                                     navController.popBackStack()
                                 }
                             )

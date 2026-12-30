@@ -86,6 +86,34 @@ object PrydwenColors {
         role.contains("Pure Support", ignoreCase = true) || role.contains("Sustain", ignoreCase = true) -> Color(0xFF46B59A)
         else -> TextSecondary
     }
+
+    // Subtle column background tints so DPS / Damage Support / Sustain look clearly separated
+    fun roleColumnTint(role: String): Color = when {
+        role.contains("On-Field", ignoreCase = true) -> Color(0xFF1F191C)
+        role.contains("Damage Support", ignoreCase = true) -> Color(0xFF1B1E26)
+        role.contains("Pure Support", ignoreCase = true) || role.contains("Sustain", ignoreCase = true) -> Color(0xFF182124)
+        else -> SlateSurface
+    }
+
+    fun roleHeaderTint(role: String): Color = when {
+        role.contains("On-Field", ignoreCase = true) -> Color(0xFF281D21)
+        role.contains("Damage Support", ignoreCase = true) -> Color(0xFF21242E)
+        role.contains("Pure Support", ignoreCase = true) || role.contains("Sustain", ignoreCase = true) -> Color(0xFF1C272B)
+        else -> Color(0xFF111419)
+    }
+
+    // Vibrant coral/amber/emerald colors matching Prydwen's vertical tier sidebar
+    fun classicTierColor(tier: String): Color = when (tier.uppercase()) {
+        "T0" -> Color(0xFFE05252)
+        "T0.5" -> Color(0xFFE86F5C)
+        "T1" -> Color(0xFFE3A140)
+        "T1.5" -> Color(0xFFC9B03C)
+        "T2" -> Color(0xFF54A86B)
+        "T3" -> Color(0xFF4A8AC4)
+        "T4" -> Color(0xFF6B7485)
+        "T5" -> Color(0xFF4E5563)
+        else -> Color(0xFF525A68)
+    }
 }
 
 private val PrydwenDarkScheme = darkColorScheme(

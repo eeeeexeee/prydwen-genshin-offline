@@ -188,17 +188,66 @@ fun SettingsScreen(
                                 .padding(vertical = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CharacterPortraitCard(
-                                entry = previewEntry,
-                                onClick = {},
-                                compact = true,
-                                cardWidthHint = settings.cardWidthDp.dp,
-                                showConstellation = settings.showConstellationBadge,
-                                showElementIcon = settings.showElementIcon,
-                                showNameplate = settings.showNameplate,
-                                showNewBadge = settings.showNewBadge,
-                                modifier = Modifier.width(settings.cardWidthDp.dp)
-                            )
+                            if (settings.tierListLayout == com.prydwen.genshin.offline.data.model.TierListLayout.PRYDWEN_CLASSIC) {
+                                com.prydwen.genshin.offline.ui.components.PrydwenClassicCard(
+                                    entry = previewEntry.copy(tags = listOf("COMFORT")),
+                                    onClick = {},
+                                    cardWidthHint = settings.cardWidthDp.dp,
+                                    showConstellation = settings.showConstellationBadge,
+                                    showElementIcon = settings.showElementIcon,
+                                    showNewBadge = settings.showNewBadge,
+                                    modifier = Modifier.width(settings.cardWidthDp.dp)
+                                )
+                            } else {
+                                CharacterPortraitCard(
+                                    entry = previewEntry,
+                                    onClick = {},
+                                    compact = true,
+                                    cardWidthHint = settings.cardWidthDp.dp,
+                                    showConstellation = settings.showConstellationBadge,
+                                    showElementIcon = settings.showElementIcon,
+                                    showNameplate = settings.showNameplate,
+                                    showNewBadge = settings.showNewBadge,
+                                    modifier = Modifier.width(settings.cardWidthDp.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Tier list layout",
+                            color = PrydwenColors.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.prydwen.genshin.offline.data.model.TierListLayout.entries.forEach { layout ->
+                                val selected = settings.tierListLayout == layout
+                                val shape = RoundedCornerShape(4.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(shape)
+                                        .background(if (selected) PrydwenColors.AccentDim else PrydwenColors.SlateElevated)
+                                        .border(
+                                            1.dp,
+                                            if (selected) PrydwenColors.Accent else PrydwenColors.Border,
+                                            shape
+                                        )
+                                        .clickable { onUpdateSettings { it.copy(tierListLayout = layout) } }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = layout.label,
+                                        color = if (selected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
                         }
 
                         Row(
@@ -285,8 +334,15 @@ fun SettingsScreen(
                 SectionCard(title = "Card Display") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         SettingsToggleRow(
+                            title = "Tint Role Columns",
+                            subtitle = "Add mild distinct tints to DPS, Damage Support, and Sustain columns",
+                            checked = settings.tintRoleColumns,
+                            onCheckedChange = { v -> onUpdateSettings { it.copy(tintRoleColumns = v) } }
+                        )
+                        HorizontalDivider(color = PrydwenColors.Hairline)
+                        SettingsToggleRow(
                             title = "Show Element Icon",
-                            subtitle = "Display elemental emblem on top-right of each card",
+                            subtitle = "Display elemental emblem on each card",
                             checked = settings.showElementIcon,
                             onCheckedChange = { v -> onUpdateSettings { it.copy(showElementIcon = v) } }
                         )
@@ -416,7 +472,7 @@ fun SettingsScreen(
 
             item {
                 Text(
-                    text = "Prydwen Genshin v1.6.0 · Offline-first · No ads, logins, or telemetry.",
+                    text = "Prydwen Genshin v1.7.0 · Offline-first · No ads, logins, or telemetry.",
                     color = PrydwenColors.TextMuted,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(vertical = 4.dp)
