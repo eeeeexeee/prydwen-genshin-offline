@@ -36,9 +36,12 @@ data class TierListUiState(
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class TierListViewModel(private val repository: PrydwenRepository) : ViewModel() {
+class TierListViewModel(
+    private val repository: PrydwenRepository,
+    initialMode: TierListMode = TierListMode.OVERALL
+) : ViewModel() {
 
-    private val _selectedMode = MutableStateFlow(TierListMode.OVERALL)
+    private val _selectedMode = MutableStateFlow(initialMode)
     private val _selectedBossKey = MutableStateFlow(PrydwenRepository.DEFAULT_STYGIAN_BOSSES.first().first)
     private val _searchQuery = MutableStateFlow("")
     private val _selectedElement = MutableStateFlow<String?>(null)
@@ -186,10 +189,13 @@ class TierListViewModel(private val repository: PrydwenRepository) : ViewModel()
         }
     }
 
-    class Factory(private val repository: PrydwenRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: PrydwenRepository,
+        private val initialMode: TierListMode = TierListMode.OVERALL
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TierListViewModel(repository) as T
+            return TierListViewModel(repository, initialMode) as T
         }
     }
 }

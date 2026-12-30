@@ -42,10 +42,17 @@ data class StatEntry(
 )
 
 @Serializable
+data class StatTable(
+    val title: String,
+    val rows: List<StatEntry> = emptyList()
+)
+
+@Serializable
 data class MaterialItem(
     val name: String,
     val amount: String,
-    val note: String = ""
+    val note: String = "",
+    val iconUrl: String = ""
 )
 
 @Serializable
@@ -53,14 +60,16 @@ data class SkillEntry(
     val category: String,
     val name: String,
     val description: String,
-    val multipliers: List<StatEntry> = emptyList()
+    val multipliers: List<StatEntry> = emptyList(),
+    val iconUrl: String = ""
 )
 
 @Serializable
 data class ConstellationEntry(
     val level: String,
     val name: String,
-    val description: String
+    val description: String,
+    val iconUrl: String = ""
 )
 
 @Serializable
@@ -99,14 +108,16 @@ data class WeaponRanking(
     val teamPercent: String = "",
     val soloPercent: String = "",
     val context: String = "",
-    val notes: String = ""
+    val notes: String = "",
+    val iconUrl: String = ""
 )
 
 @Serializable
 data class ArtifactSetRec(
     val name: String,
     val pieces: String = "4pc",
-    val notes: String = ""
+    val notes: String = "",
+    val iconUrl: String = ""
 )
 
 @Serializable
@@ -116,7 +127,8 @@ data class BuildData(
     val artifacts: List<ArtifactSetRec> = emptyList(),
     val mainStats: List<StatEntry> = emptyList(),
     val substats: List<String> = emptyList(),
-    val talentPriority: List<String> = emptyList()
+    val talentPriority: List<String> = emptyList(),
+    val buildNotes: List<String> = emptyList()
 )
 
 @Serializable
@@ -127,7 +139,8 @@ data class StatisticsData(
     val roleSummary: String = "",
     val statBars: List<StatEntry> = emptyList(),
     val endgameNotes: List<String> = emptyList(),
-    val benchmarkTargets: List<StatEntry> = emptyList()
+    val benchmarkTargets: List<StatEntry> = emptyList(),
+    val extraTables: List<StatTable> = emptyList()
 )
 
 @Serializable
@@ -136,7 +149,8 @@ data class TeamMember(
     val slug: String,
     val element: String = "Unknown",
     val role: String = "",
-    val isSubstitute: Boolean = false
+    val isSubstitute: Boolean = false,
+    val imageUrl: String = ""
 )
 
 @Serializable
@@ -152,7 +166,8 @@ data class SynergyItem(
     val name: String,
     val slug: String,
     val element: String = "Unknown",
-    val note: String = ""
+    val note: String = "",
+    val imageUrl: String = ""
 )
 
 @Serializable

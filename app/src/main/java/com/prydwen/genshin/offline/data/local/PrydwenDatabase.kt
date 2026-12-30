@@ -94,6 +94,9 @@ interface PrydwenDao {
     @Query("SELECT * FROM tier_list_entries WHERE mode = 'overall'")
     suspend fun getAllOverallEntries(): List<TierListEntryEntity>
 
+    @Query("SELECT * FROM tier_list_entries WHERE imageUrl != ''")
+    suspend fun getEntriesWithImages(): List<TierListEntryEntity>
+
     @Query("DELETE FROM tier_list_entries WHERE mode = :mode")
     suspend fun clearMode(mode: String)
 
@@ -105,6 +108,12 @@ interface PrydwenDao {
 
     @Query("SELECT COUNT(*) FROM tier_list_entries")
     suspend fun countTierEntries(): Int
+
+    @Query("SELECT COUNT(*) FROM character_details")
+    suspend fun countCharacters(): Int
+
+    @Query("DELETE FROM character_details WHERE isBundledSnapshot = 0")
+    suspend fun clearSyncedCharacters()
 
     @Query("SELECT * FROM character_details WHERE slug = :slug LIMIT 1")
     fun observeCharacter(slug: String): Flow<CharacterDetailEntity?>

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
@@ -49,7 +50,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -68,12 +68,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.prydwen.genshin.offline.data.local.AppSettings
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.data.remote.PrydwenNetworkClient
 import com.prydwen.genshin.offline.ui.components.CharacterPortraitCard
+import com.prydwen.genshin.offline.ui.components.ElementIconBadge
 import com.prydwen.genshin.offline.ui.components.TierBadge
 import com.prydwen.genshin.offline.ui.components.VerificationRequiredDialog
 import com.prydwen.genshin.offline.ui.theme.PrydwenColors
@@ -87,6 +90,7 @@ private val elements = listOf("Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cr
 @Composable
 fun TierListScreen(
     state: TierListUiState,
+    settings: AppSettings,
     onSelectMode: (TierListMode) -> Unit,
     onSelectBoss: (String) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -94,6 +98,7 @@ fun TierListScreen(
     onToggleRarity: (Int) -> Unit,
     onResetFilters: () -> Unit,
     onSyncClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onDismissBanner: () -> Unit,
     onCharacterClick: (String) -> Unit,
     onOpenBrowserSync: (String) -> Unit,
@@ -175,7 +180,7 @@ fun TierListScreen(
                                 imageVector = if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
                                 contentDescription = "Search characters",
                                 tint = if (showSearch) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         IconButton(onClick = onSyncClick, enabled = !state.isSyncing) {
@@ -184,8 +189,16 @@ fun TierListScreen(
                                 contentDescription = "Sync tier list",
                                 tint = PrydwenColors.TextPrimary,
                                 modifier = Modifier
-                                    .size(21.dp)
+                                    .size(20.dp)
                                     .then(if (state.isSyncing) Modifier.rotate(syncRotation) else Modifier)
+                            )
+                        }
+                        IconButton(onClick = onSettingsClick) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Settings",
+                                tint = PrydwenColors.TextSecondary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -296,7 +309,7 @@ fun TierListScreen(
                 )
             }
 
-            // Quiet flat rectangular filter strip
+            // Quiet flat rectangular filter strip with real elemental vector icons
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
@@ -328,17 +341,16 @@ fun TierListScreen(
 
                 items(elements) { el ->
                     val selected = state.selectedElement == el
-                    val elColor = PrydwenColors.elementColor(el)
                     FlatFilterChip(
                         selected = selected,
                         onClick = { onToggleElement(el) }
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(elColor, RoundedCornerShape(1.5.dp))
+                        ElementIconBadge(
+                            element = el,
+                            size = 13.dp,
+                            withBackdrop = false
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = el,
                             fontSize = 11.sp,
@@ -391,6 +403,7 @@ fun TierListScreen(
                         TierMatrixBlock(
                             tier = tier,
                             items = tierItems,
+                            settings = settings,
                             onCharacterClick = onCharacterClick
                         )
                     }
@@ -417,7 +430,7 @@ private fun FlatFilterChip(
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         content()
@@ -426,17 +439,21 @@ private fun FlatFilterChip(
 
 /**
  * Seamless bordered editorial tier table with integrated tier header strip,
- * 3-column role headers, and full-height vertical hairline dividers.
+ * 3-column role headers, continuous hairline dividers, and capped responsive icon cards.
  */
 @Composable
 private fun TierMatrixBlock(
     tier: String,
     items: List<TierEntry>,
+    settings: AppSettings,
     onCharacterClick: (String) -> Unit
 ) {
     val tierColor = PrydwenColors.tierColor(tier)
     val subtitle = PrydwenColors.tierSubtitle(tier)
     val blockShape = RoundedCornerShape(6.dp)
+    val maxCardWidth = settings.cardWidthDp.dp
+    val cellGap = 4.dp
+    val colPadding = 4.dp
 
     BoxWithConstraints(
         modifier = Modifier
@@ -445,12 +462,13 @@ private fun TierMatrixBlock(
             .background(PrydwenColors.SlateSurface)
             .border(1.dp, PrydwenColors.Border, blockShape)
     ) {
-        val isNarrow = maxWidth < 460.dp
-        val cardsPerCol = when {
-            maxWidth >= 840.dp -> 3
-            maxWidth >= 500.dp -> 2
-            else -> 1
-        }
+        val isNarrow = settings.compactRoleHeaders || maxWidth < 460.dp
+        val colInnerWidth = ((maxWidth - 2.dp) / 3f) - (colPadding * 2)
+        val cardsPerCol = ((colInnerWidth + cellGap) / (maxCardWidth + cellGap))
+            .toInt()
+            .coerceAtLeast(1)
+        val computedCardWidth = ((colInnerWidth - (cellGap * (cardsPerCol - 1))) / cardsPerCol)
+            .coerceAtMost(maxCardWidth)
 
         Column(modifier = Modifier.fillMaxWidth()) {
             // Flat integrated tier header row
@@ -501,7 +519,7 @@ private fun TierMatrixBlock(
                     val label = when {
                         role.contains("On-Field", ignoreCase = true) -> if (isNarrow) "DPS" else "ON-FIELD DPS"
                         role.contains("Damage Support", ignoreCase = true) -> if (isNarrow) "DMG SUP" else "DAMAGE SUPPORT"
-                        else -> if (isNarrow) "SUPPORT" else "SUPPORT / SUSTAIN"
+                        else -> if (isNarrow) "SUP" else "SUPPORT / SUSTAIN"
                     }
                     Box(
                         modifier = Modifier
@@ -542,11 +560,14 @@ private fun TierMatrixBlock(
                     RoleColumn(
                         items = roleItems,
                         cardsPerRow = cardsPerCol,
+                        cardWidth = computedCardWidth,
+                        cellGap = cellGap,
+                        settings = settings,
                         onCharacterClick = onCharacterClick,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .padding(5.dp)
+                            .padding(colPadding)
                     )
                     if (index < roleOrder.lastIndex) {
                         VerticalDivider(
@@ -572,26 +593,27 @@ private fun TierMatrixBlock(
                     letterSpacing = 0.5.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                 )
-                val extraCols = cardsPerCol * 3
+                val extraCols = (cardsPerCol * 3).coerceAtLeast(3)
                 Column(
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 5.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    modifier = Modifier.padding(colPadding),
+                    verticalArrangement = Arrangement.spacedBy(cellGap)
                 ) {
                     extraItems.chunked(extraCols).forEach { rowItems ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(cellGap)
                         ) {
                             rowItems.forEach { entry ->
                                 CharacterPortraitCard(
                                     entry = entry,
                                     onClick = { onCharacterClick(entry.slug) },
                                     compact = true,
-                                    modifier = Modifier.weight(1f)
+                                    showConstellation = settings.showConstellationBadge,
+                                    showElementIcon = settings.showElementIcon,
+                                    showNameplate = settings.showNameplate,
+                                    showNewBadge = settings.showNewBadge,
+                                    modifier = Modifier.width(computedCardWidth)
                                 )
-                            }
-                            repeat(extraCols - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -605,6 +627,9 @@ private fun TierMatrixBlock(
 private fun RoleColumn(
     items: List<TierEntry>,
     cardsPerRow: Int,
+    cardWidth: Dp,
+    cellGap: Dp,
+    settings: AppSettings,
     onCharacterClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -624,23 +649,25 @@ private fun RoleColumn(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(cellGap),
+        horizontalAlignment = Alignment.Start
     ) {
         items.chunked(cardsPerRow).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(cellGap, Alignment.Start)
             ) {
                 rowItems.forEach { entry ->
                     CharacterPortraitCard(
                         entry = entry,
                         onClick = { onCharacterClick(entry.slug) },
                         compact = true,
-                        modifier = Modifier.weight(1f)
+                        showConstellation = settings.showConstellationBadge,
+                        showElementIcon = settings.showElementIcon,
+                        showNameplate = settings.showNameplate,
+                        showNewBadge = settings.showNewBadge,
+                        modifier = Modifier.width(cardWidth)
                     )
-                }
-                repeat(cardsPerRow - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

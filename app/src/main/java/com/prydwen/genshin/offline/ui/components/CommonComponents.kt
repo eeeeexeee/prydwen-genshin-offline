@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Public
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,19 +43,71 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.prydwen.genshin.offline.R
 import com.prydwen.genshin.offline.data.model.TierEntry
 import com.prydwen.genshin.offline.ui.theme.PrydwenColors
 
+fun elementIconRes(element: String): Int? = when (element.lowercase()) {
+    "pyro" -> R.drawable.ic_elem_pyro
+    "hydro" -> R.drawable.ic_elem_hydro
+    "anemo" -> R.drawable.ic_elem_anemo
+    "electro" -> R.drawable.ic_elem_electro
+    "dendro" -> R.drawable.ic_elem_dendro
+    "cryo" -> R.drawable.ic_elem_cryo
+    "geo" -> R.drawable.ic_elem_geo
+    else -> null
+}
+
+@Composable
+fun ElementIconBadge(
+    element: String,
+    size: Dp = 15.dp,
+    withBackdrop: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val res = elementIconRes(element) ?: return
+    val color = PrydwenColors.elementColor(element)
+    if (withBackdrop) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(Color(0xE00E1014))
+                .border(0.75.dp, color.copy(alpha = 0.65f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = res),
+                contentDescription = element,
+                tint = color,
+                modifier = Modifier.size(size * 0.72f)
+            )
+        }
+    } else {
+        Icon(
+            painter = painterResource(id = res),
+            contentDescription = element,
+            tint = color,
+            modifier = modifier.size(size)
+        )
+    }
+}
+
 /**
  * Editorial Prydwen-style portrait tile: crisp square portrait with an uncovered face,
- * flat corner tags, subtle rarity backdrop, 2dp bottom stripe, and solid dark nameplate below.
+ * real elemental emblem on the top-right corner, flat constellation tag, 2dp bottom stripe,
+ * and optional solid dark nameplate below.
  */
 @Composable
 fun CharacterPortraitCard(
     entry: TierEntry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    showConstellation: Boolean = true,
+    showElementIcon: Boolean = true,
+    showNameplate: Boolean = true,
+    showNewBadge: Boolean = true
 ) {
     val hasElement = PrydwenColors.isKnownElement(entry.element)
     val rarityColor = if (entry.rarity >= 5) PrydwenColors.Star5 else PrydwenColors.Star4
@@ -73,10 +127,10 @@ fun CharacterPortraitCard(
         .ifBlank { "?" }
 
     val cardShape = RoundedCornerShape(if (compact) 4.dp else 6.dp)
-    val badgePadding = if (compact) 3.dp else 4.dp
-    val nameFontSize = if (compact) 9.sp else 11.sp
-    val namePadV = if (compact) 3.5.dp else 5.dp
-    val conFontSize = if (compact) 7.5.sp else 8.5.sp
+    val badgePadding = if (compact) 2.5.dp else 4.dp
+    val nameFontSize = if (compact) 8.5.sp else 11.sp
+    val namePadV = if (compact) 3.dp else 5.dp
+    val conFontSize = if (compact) 7.sp else 8.5.sp
 
     Column(
         modifier = modifier
@@ -108,58 +162,63 @@ fun CharacterPortraitCard(
                         text = initials,
                         color = PrydwenColors.TextPrimary.copy(alpha = 0.85f),
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (compact) 15.sp else 22.sp
+                        fontSize = if (compact) 14.sp else 22.sp
                     )
                 }
             }
 
-            // Flat top-left constellation tag
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(badgePadding)
-                    .background(Color(0xDE0E1014), RoundedCornerShape(2.dp))
-                    .padding(horizontal = if (compact) 3.dp else 4.dp, vertical = 1.dp)
-            ) {
-                Text(
-                    text = entry.constellation,
-                    color = if (entry.constellation == "C0") {
-                        PrydwenColors.TextPrimary
-                    } else {
-                        PrydwenColors.Warning
-                    },
-                    fontSize = conFontSize,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = (conFontSize.value + 1f).sp
-                )
+            // Top-left Constellation tag
+            if (showConstellation) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(badgePadding)
+                        .background(Color(0xDE0E1014), RoundedCornerShape(2.dp))
+                        .padding(horizontal = if (compact) 2.5.dp else 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = entry.constellation,
+                        color = if (entry.constellation == "C0") {
+                            PrydwenColors.TextPrimary
+                        } else {
+                            PrydwenColors.Warning
+                        },
+                        fontSize = conFontSize,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = (conFontSize.value + 1f).sp
+                    )
+                }
             }
 
-            // Flat top-right NEW flag or element square
-            if (entry.isNew) {
-                Box(
+            // Top-right real Element icon badge
+            if (showElementIcon && hasElement) {
+                ElementIconBadge(
+                    element = entry.element,
+                    size = if (compact) 15.dp else 19.dp,
+                    withBackdrop = true,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(badgePadding)
+                )
+            }
+
+            // Bottom-left NEW badge (never overlaps the element icon!)
+            if (showNewBadge && entry.isNew) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(badgePadding)
                         .background(PrydwenColors.NewBadge, RoundedCornerShape(2.dp))
-                        .padding(horizontal = if (compact) 2.5.dp else 3.5.dp, vertical = 1.dp)
+                        .padding(horizontal = if (compact) 2.5.dp else 3.5.dp, vertical = 0.5.dp)
                 ) {
                     Text(
                         text = "NEW",
                         color = Color.White,
-                        fontSize = if (compact) 6.5.sp else 7.5.sp,
+                        fontSize = if (compact) 6.sp else 7.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        lineHeight = if (compact) 7.5.sp else 8.5.sp
+                        lineHeight = if (compact) 7.sp else 8.sp
                     )
                 }
-            } else if (hasElement) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(if (compact) 3.5.dp else 4.5.dp)
-                        .size(if (compact) 6.5.dp else 8.dp)
-                        .background(stripeColor, RoundedCornerShape(1.5.dp))
-                        .border(0.75.dp, Color(0xCC0E1014), RoundedCornerShape(1.5.dp))
-                )
             }
         }
 
@@ -171,21 +230,22 @@ fun CharacterPortraitCard(
                 .background(stripeColor)
         )
 
-        // Solid dark nameplate (never covers character face)
-        Text(
-            text = entry.name,
-            color = PrydwenColors.TextPrimary,
-            fontSize = nameFontSize,
-            fontWeight = FontWeight.SemiBold,
-            lineHeight = (nameFontSize.value + 1.5f).sp,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(PrydwenColors.SlateElevated)
-                .padding(horizontal = 3.dp, vertical = namePadV)
-        )
+        if (showNameplate) {
+            Text(
+                text = entry.name,
+                color = PrydwenColors.TextPrimary,
+                fontSize = nameFontSize,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = (nameFontSize.value + 1.5f).sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PrydwenColors.SlateElevated)
+                    .padding(horizontal = 2.dp, vertical = namePadV)
+            )
+        }
     }
 }
 
@@ -243,7 +303,16 @@ fun CharacterAvatar(
                 fontSize = (size.value * 0.34f).sp
             )
         }
-        // Subtle 2.5dp bottom rarity/element edge bar
+        if (hasElement) {
+            ElementIconBadge(
+                element = element,
+                size = (size.value * 0.34f).coerceIn(13f, 20f).dp,
+                withBackdrop = true,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -251,6 +320,42 @@ fun CharacterAvatar(
                 .height(2.5.dp)
                 .background(accent)
         )
+    }
+}
+
+@Composable
+fun IconSlotBox(
+    iconUrl: String,
+    fallbackText: String,
+    accent: Color = PrydwenColors.Accent,
+    size: Dp = 40.dp
+) {
+    val shape = RoundedCornerShape(5.dp)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .background(PrydwenColors.ObsidianBg)
+            .border(1.dp, accent.copy(alpha = 0.35f), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (iconUrl.isNotBlank()) {
+            AsyncImage(
+                model = iconUrl,
+                contentDescription = fallbackText,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(3.dp)
+            )
+        } else {
+            Text(
+                text = fallbackText.take(2).uppercase(),
+                color = accent,
+                fontSize = (size.value * 0.28f).sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
     }
 }
 

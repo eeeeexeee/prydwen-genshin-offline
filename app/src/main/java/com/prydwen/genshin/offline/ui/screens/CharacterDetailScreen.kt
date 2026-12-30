@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -55,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,8 +73,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prydwen.genshin.offline.data.model.CharacterDetail
+import com.prydwen.genshin.offline.data.model.MaterialItem
 import com.prydwen.genshin.offline.data.remote.PrydwenNetworkClient
 import com.prydwen.genshin.offline.ui.components.CharacterAvatar
+import com.prydwen.genshin.offline.ui.components.ElementIconBadge
+import com.prydwen.genshin.offline.ui.components.IconSlotBox
 import com.prydwen.genshin.offline.ui.components.SectionCard
 import com.prydwen.genshin.offline.ui.components.SmallPill
 import com.prydwen.genshin.offline.ui.components.StatBarRow
@@ -204,7 +210,7 @@ fun CharacterDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Flat matte hero header with crisp 3dp elemental edge bar
+            // Flat matte hero header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -217,7 +223,7 @@ fun CharacterDetailScreen(
                     element = detail.element,
                     imageUrl = detail.imageUrl,
                     rarity = detail.rarity,
-                    size = 66.dp
+                    size = 68.dp
                 )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -235,12 +241,17 @@ fun CharacterDetailScreen(
                         modifier = Modifier.padding(top = 5.dp)
                     ) {
                         if (PrydwenColors.isKnownElement(detail.element)) {
-                            SmallPill(
-                                text = detail.element,
-                                backgroundColor = PrydwenColors.SlateElevated,
-                                contentColor = accent,
-                                borderColor = accent.copy(alpha = 0.45f)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ElementIconBadge(detail.element, size = 12.dp, withBackdrop = false)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(detail.element, color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                         if (detail.weapon != "Unknown" && detail.weapon.isNotBlank()) {
                             SmallPill(text = detail.weapon)
@@ -256,14 +267,17 @@ fun CharacterDetailScreen(
                             }
                         }
                     }
-                    if (detail.constellationName.isNotBlank() || detail.releaseDate.isNotBlank()) {
+                    if (detail.constellationName.isNotBlank() || detail.organization.isNotBlank() || detail.releaseDate.isNotBlank()) {
                         Text(
                             text = listOfNotNull(
                                 detail.constellationName.takeIf { it.isNotBlank() },
+                                detail.organization.takeIf { it.isNotBlank() },
                                 detail.releaseDate.takeIf { it.isNotBlank() }?.let { "Rel. $it" }
                             ).joinToString(" · "),
                             color = PrydwenColors.TextMuted,
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -272,7 +286,6 @@ fun CharacterDetailScreen(
 
             HorizontalDivider(color = PrydwenColors.Hairline, thickness = 1.dp)
 
-            // Exactly 5 tabs: Profile, Review, Build, Statistics, Team & Synergies
             ScrollableTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = PrydwenColors.SlateSurface,
@@ -312,9 +325,13 @@ fun CharacterDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 when (selectedTab) {
-                    0 -> item { ProfileTab(detail, accent, onSyncClick) { onOpenBrowserSync(PrydwenNetworkClient.characterUrl(detail.slug)) } }
+                    0 -> item {
+                        ProfileTab(detail, accent, onSyncClick) {
+                            onOpenBrowserSync(PrydwenNetworkClient.characterUrl(detail.slug))
+                        }
+                    }
                     1 -> item { ReviewTab(detail, accent) }
-                    2 -> item { BuildTab(detail, accent) }
+                    2 -> item { BuildTab(detail, accent, onSyncClick) { onOpenBrowserSync(PrydwenNetworkClient.characterUrl(detail.slug)) } }
                     3 -> item { StatisticsTab(detail, accent) }
                     4 -> item { TeamsTab(detail, accent, onTeammateClick) }
                 }
@@ -330,31 +347,33 @@ private fun ProfileTab(
     onSyncClick: () -> Unit,
     onOpenBrowser: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (detail.profile.intro.isNotBlank()) {
             SectionCard(title = "Introduction", accent = accent) {
-                Text(
-                    text = detail.profile.intro,
-                    color = PrydwenColors.TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
-                )
-                if (detail.profile.loreQuote.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                Column {
                     Text(
-                        text = "“${detail.profile.loreQuote}”",
-                        color = PrydwenColors.TextMuted,
-                        fontSize = 12.sp,
-                        fontStyle = FontStyle.Italic,
-                        lineHeight = 17.sp
+                        text = detail.profile.intro,
+                        color = PrydwenColors.TextSecondary,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
                     )
+                    if (detail.profile.loreQuote.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "“${detail.profile.loreQuote}”",
+                            color = PrydwenColors.TextMuted,
+                            fontSize = 12.sp,
+                            fontStyle = FontStyle.Italic,
+                            lineHeight = 17.sp
+                        )
+                    }
                 }
             }
         }
 
         if (detail.profile.baseStats.isNotEmpty()) {
             SectionCard(title = "Level 90/90 Base Stats", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     detail.profile.baseStats.forEach { stat ->
                         StatBarRow(
                             label = stat.label,
@@ -371,46 +390,91 @@ private fun ProfileTab(
 
         if (detail.profile.ascensionMaterials.isNotEmpty()) {
             SectionCard(title = "Ascension Materials", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    detail.profile.ascensionMaterials.forEach { mat ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                MaterialsGrid(detail.profile.ascensionMaterials, accent)
+            }
+        }
+
+        if (detail.profile.talentMaterials.isNotEmpty()) {
+            SectionCard(title = "Talent Materials (Lv. 1 → 10)", accent = accent) {
+                MaterialsGrid(detail.profile.talentMaterials, accent)
+            }
+        }
+
+        if (detail.profile.skills.isNotEmpty()) {
+            SectionCard(title = "Skills & Multipliers", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    detail.profile.skills.forEach { skill ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(PrydwenColors.SlateElevated)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
+                                .padding(10.dp)
                         ) {
-                            Text(mat.name, color = PrydwenColors.TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            Text(mat.amount, color = PrydwenColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconSlotBox(
+                                    iconUrl = skill.iconUrl,
+                                    fallbackText = skill.category.take(2),
+                                    accent = accent,
+                                    size = 38.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(skill.category.uppercase(), color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp)
+                                    Text(skill.name, color = PrydwenColors.TextPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            if (skill.description.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(7.dp))
+                                Text(skill.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                            }
+                            if (skill.multipliers.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(color = PrydwenColors.Border, thickness = 1.dp)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                skill.multipliers.forEach { m ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 2.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(m.label, color = PrydwenColors.TextMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                        Text(m.value, color = PrydwenColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        if (detail.profile.skills.isNotEmpty()) {
-            SectionCard(title = "Skills & Multipliers", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    detail.profile.skills.forEach { skill ->
-                        Column(
+        if (detail.profile.passives.isNotEmpty()) {
+            SectionCard(title = "Passive Talents", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    detail.profile.passives.forEach { passive ->
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
-                                .padding(10.dp)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Text(skill.category.uppercase(), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text(skill.name, color = PrydwenColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(skill.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                            if (skill.multipliers.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                skill.multipliers.forEach { m ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(m.label, color = PrydwenColors.TextMuted, fontSize = 11.sp)
-                                        Text(m.value, color = PrydwenColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
+                            IconSlotBox(
+                                iconUrl = passive.iconUrl,
+                                fallbackText = "P",
+                                accent = accent,
+                                size = 34.dp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(passive.name, color = PrydwenColors.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(passive.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 16.5.sp)
                             }
                         }
                     }
@@ -425,26 +489,93 @@ private fun ProfileTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            SmallPill(
-                                text = con.level,
-                                backgroundColor = accent.copy(alpha = 0.2f),
-                                contentColor = accent,
-                                borderColor = accent.copy(alpha = 0.5f)
+                            IconSlotBox(
+                                iconUrl = con.iconUrl,
+                                fallbackText = con.level,
+                                accent = accent,
+                                size = 36.dp
                             )
                             Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(con.name, color = PrydwenColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(con.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SmallPill(
+                                        text = con.level,
+                                        backgroundColor = PrydwenColors.ObsidianBg,
+                                        contentColor = accent,
+                                        borderColor = accent.copy(alpha = 0.5f)
+                                    )
+                                    Text(con.name, color = PrydwenColors.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(con.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 16.5.sp)
                             }
                         }
                     }
                 }
+            }
+        }
+
+        if (detail.profile.ascensionMaterials.isEmpty() && detail.profile.skills.isEmpty() &&
+            detail.profile.constellations.isEmpty() && detail.profile.baseStats.isNotEmpty()
+        ) {
+            SyncPromptCard(name = detail.name, onSyncClick = onSyncClick, onOpenBrowser = onOpenBrowser)
+        }
+    }
+}
+
+@Composable
+private fun MaterialsGrid(materials: List<MaterialItem>, accent: Color) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        materials.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                pair.forEach { mat ->
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(PrydwenColors.SlateElevated)
+                            .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
+                            .padding(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconSlotBox(
+                            iconUrl = mat.iconUrl,
+                            fallbackText = mat.name.take(2),
+                            accent = accent,
+                            size = 34.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = mat.name,
+                                color = PrydwenColors.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 12.5.sp
+                            )
+                            Text(
+                                text = "×${mat.amount}" + if (mat.note.isNotBlank()) " · ${mat.note}" else "",
+                                color = accent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -453,20 +584,20 @@ private fun ProfileTab(
 @Composable
 private fun ReviewTab(detail: CharacterDetail, accent: Color) {
     val review = detail.review
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (review.pros.isNotEmpty() || review.cons.isNotEmpty()) {
             SectionCard(title = "Pros & Cons", accent = accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     review.pros.forEach { pro ->
                         Row(verticalAlignment = Alignment.Top) {
-                            Icon(Icons.Rounded.CheckCircle, null, tint = PrydwenColors.Positive, modifier = Modifier.size(16.dp).padding(top = 1.dp))
+                            Icon(Icons.Rounded.CheckCircle, null, tint = PrydwenColors.Positive, modifier = Modifier.size(15.dp).padding(top = 1.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(pro, color = PrydwenColors.TextPrimary, fontSize = 12.sp, lineHeight = 17.sp)
                         }
                     }
                     review.cons.forEach { con ->
                         Row(verticalAlignment = Alignment.Top) {
-                            Icon(Icons.Rounded.RemoveCircle, null, tint = PrydwenColors.Negative, modifier = Modifier.size(16.dp).padding(top = 1.dp))
+                            Icon(Icons.Rounded.RemoveCircle, null, tint = PrydwenColors.Negative, modifier = Modifier.size(15.dp).padding(top = 1.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(con, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
                         }
@@ -477,7 +608,17 @@ private fun ReviewTab(detail: CharacterDetail, accent: Color) {
 
         if (review.kitSummary.isNotBlank()) {
             SectionCard(title = "Kit Explanation", accent = accent) {
-                Text(review.kitSummary, color = PrydwenColors.TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(review.kitSummary, color = PrydwenColors.TextSecondary, fontSize = 12.5.sp, lineHeight = 18.5.sp)
+            }
+        }
+
+        if (review.mechanicsNotes.isNotEmpty()) {
+            SectionCard(title = "Mechanics & Notes", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    review.mechanicsNotes.forEach { note ->
+                        Text("• $note", color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
             }
         }
 
@@ -496,34 +637,35 @@ private fun ReviewTab(detail: CharacterDetail, accent: Color) {
 
         if (review.combos.isNotEmpty()) {
             SectionCard(title = "Combos & Rotations", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     review.combos.forEach { combo ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
                                 .padding(10.dp)
                         ) {
-                            Text(combo.title, color = PrydwenColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(combo.title, color = PrydwenColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            Spacer(modifier = Modifier.height(5.dp))
                             Surface(
                                 color = PrydwenColors.ObsidianBg,
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(4.dp),
                                 border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
                             ) {
                                 Text(
                                     text = combo.notation,
                                     color = accent,
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                             if (combo.notes.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(combo.notes, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Text(combo.notes, color = PrydwenColors.TextSecondary, fontSize = 11.5.sp, lineHeight = 16.sp)
                             }
                         }
                     }
@@ -536,7 +678,7 @@ private fun ReviewTab(detail: CharacterDetail, accent: Color) {
                 Text(
                     "Sync this character from Prydwen to cache Pros/Cons, Kit Explanation, and Rotation Combos offline.",
                     color = PrydwenColors.TextSecondary,
-                    fontSize = 13.sp
+                    fontSize = 12.5.sp
                 )
             }
         }
@@ -544,43 +686,113 @@ private fun ReviewTab(detail: CharacterDetail, accent: Color) {
 }
 
 @Composable
-private fun BuildTab(detail: CharacterDetail, accent: Color) {
+private fun BuildTab(
+    detail: CharacterDetail,
+    accent: Color,
+    onSyncClick: () -> Unit,
+    onOpenBrowser: () -> Unit
+) {
     val build = detail.build
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val contexts = remember(build.weapons) {
+        build.weapons.map { it.context }.filter { it.isNotBlank() }.distinct()
+    }
+    var selectedContext by remember(contexts) { mutableStateOf("") }
+    val shownWeapons = remember(build.weapons, selectedContext) {
+        if (selectedContext.isBlank()) build.weapons else build.weapons.filter { it.context == selectedContext }
+    }
+    val maxPct = remember(shownWeapons) {
+        shownWeapons.mapNotNull { Regex("""([0-9.]+)""").find(it.teamPercent)?.groupValues?.getOrNull(1)?.toFloatOrNull() }
+            .maxOrNull()?.coerceAtLeast(100f) ?: 125f
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (build.weapons.isNotEmpty() || build.weaponSummary.isNotBlank()) {
-            SectionCard(title = "Best Weapons", accent = accent) {
+            SectionCard(title = "Weapon Ranking", accent = accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (build.weaponSummary.isNotBlank()) {
                         Text(build.weaponSummary, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
                     }
-                    build.weapons.forEach { w ->
-                        Row(
+                    if (contexts.size > 1) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item {
+                                ContextChip("All", selectedContext.isBlank(), accent) { selectedContext = "" }
+                            }
+                            items(contexts) { ctx ->
+                                ContextChip(ctx, selectedContext == ctx, accent) { selectedContext = ctx }
+                            }
+                        }
+                    }
+                    shownWeapons.forEachIndexed { idx, w ->
+                        val numericPct = Regex("""([0-9.]+)""").find(w.teamPercent)?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 0f
+                        val ratio = (numericPct / maxPct).coerceIn(0.08f, 1f)
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
+                                .padding(9.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(w.name, color = PrydwenColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    SmallPill(text = w.refinement)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "${idx + 1}",
+                                    color = PrydwenColors.TextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.width(16.dp)
+                                )
+                                IconSlotBox(
+                                    iconUrl = w.iconUrl,
+                                    fallbackText = detail.weapon.take(2),
+                                    accent = accent,
+                                    size = 38.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(
+                                            text = w.name,
+                                            color = PrydwenColors.TextPrimary,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        SmallPill(text = w.refinement)
+                                        if (w.context.isNotBlank() && selectedContext.isBlank() && contexts.size > 1) {
+                                            SmallPill(text = w.context, contentColor = accent)
+                                        }
+                                    }
+                                    if (w.notes.isNotBlank()) {
+                                        Text(w.notes, color = PrydwenColors.TextMuted, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
-                                if (w.notes.isNotBlank()) {
-                                    Text(w.notes, color = PrydwenColors.TextMuted, fontSize = 11.sp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(horizontalAlignment = Alignment.End) {
+                                    if (w.teamPercent.isNotBlank()) {
+                                        Text(w.teamPercent, color = accent, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    if (w.soloPercent.isNotBlank() && w.soloPercent != w.teamPercent) {
+                                        Text("Solo ${w.soloPercent}", color = PrydwenColors.TextMuted, fontSize = 9.5.sp)
+                                    }
                                 }
                             }
-                            if (w.teamPercent.isNotBlank()) {
-                                Text(
-                                    text = w.teamPercent,
-                                    color = accent,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            if (numericPct > 0f) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(3.dp)
+                                        .background(PrydwenColors.ObsidianBg, RoundedCornerShape(2.dp))
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(ratio)
+                                            .height(3.dp)
+                                            .background(accent, RoundedCornerShape(2.dp))
+                                    )
+                                }
                             }
                         }
                     }
@@ -589,29 +801,39 @@ private fun BuildTab(detail: CharacterDetail, accent: Color) {
         }
 
         if (build.artifacts.isNotEmpty()) {
-            SectionCard(title = "Artifact Sets", accent = accent) {
+            SectionCard(title = "Recommended Artifact Sets", accent = accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     build.artifacts.forEach { art ->
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
-                                .padding(10.dp)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
+                                .padding(9.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                SmallPill(
-                                    text = art.pieces,
-                                    backgroundColor = accent.copy(alpha = 0.2f),
-                                    contentColor = accent,
-                                    borderColor = accent.copy(alpha = 0.45f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(art.name, color = PrydwenColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            if (art.notes.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(art.notes, color = PrydwenColors.TextSecondary, fontSize = 12.sp)
+                            IconSlotBox(
+                                iconUrl = art.iconUrl,
+                                fallbackText = art.pieces,
+                                accent = accent,
+                                size = 40.dp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SmallPill(
+                                        text = art.pieces,
+                                        backgroundColor = PrydwenColors.ObsidianBg,
+                                        contentColor = accent,
+                                        borderColor = accent.copy(alpha = 0.45f)
+                                    )
+                                    Text(art.name, color = PrydwenColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                }
+                                if (art.notes.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(art.notes, color = PrydwenColors.TextSecondary, fontSize = 11.5.sp, lineHeight = 16.sp)
+                                }
                             }
                         }
                     }
@@ -619,50 +841,82 @@ private fun BuildTab(detail: CharacterDetail, accent: Color) {
             }
         }
 
-        if (build.mainStats.isNotEmpty() || build.substats.isNotEmpty()) {
-            SectionCard(title = "Stats Priority", accent = accent) {
+        if (build.mainStats.isNotEmpty() || build.substats.isNotEmpty() || build.talentPriority.isNotEmpty()) {
+            SectionCard(title = "Main Stats, Substats & Talents", accent = accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     build.mainStats.forEach { stat ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(stat.label, color = PrydwenColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stat.label.uppercase(), color = PrydwenColors.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text(stat.value, color = PrydwenColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (build.substats.isNotEmpty()) {
-                        HorizontalDivider(color = PrydwenColors.Border, modifier = Modifier.padding(vertical = 4.dp))
-                        Text("SUBSTATS", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(build.substats.joinToString(" > "), color = PrydwenColors.TextSecondary, fontSize = 12.sp)
+                        HorizontalDivider(color = PrydwenColors.Hairline)
+                        Text("SUBSTAT PRIORITY", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                        Text(build.substats.joinToString("  >  "), color = PrydwenColors.TextSecondary, fontSize = 12.sp)
                     }
                     if (build.talentPriority.isNotEmpty()) {
-                        Text("TALENT PRIORITY", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-                        Text(build.talentPriority.joinToString(" → "), color = accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("TALENT PRIORITY", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(build.talentPriority.joinToString("  →  "), color = accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        if (build.buildNotes.isNotEmpty()) {
+            SectionCard(title = "Build Notes", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    build.buildNotes.forEach { note ->
+                        Text("• $note", color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
                     }
                 }
             }
         }
 
         if (build.weapons.isEmpty() && build.artifacts.isEmpty() && build.mainStats.isEmpty()) {
-            SectionCard(title = "Build guide not cached yet", accent = accent) {
-                Text(
-                    "Sync this character from Prydwen to cache Weapon Rankings, Artifact Sets, and Stat Priorities offline.",
-                    color = PrydwenColors.TextSecondary,
-                    fontSize = 13.sp
-                )
-            }
+            SyncPromptCard(name = detail.name, onSyncClick = onSyncClick, onOpenBrowser = onOpenBrowser)
         }
+    }
+}
+
+@Composable
+private fun ContextChip(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) accent.copy(alpha = 0.2f) else PrydwenColors.ObsidianBg)
+            .border(1.dp, if (selected) accent else PrydwenColors.Border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) PrydwenColors.TextPrimary else PrydwenColors.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
     }
 }
 
 @Composable
 private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
     val stats = detail.statistics
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionCard(title = "Tier Placement Summary", accent = accent) {
-            if (stats.stygianBossTiers.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (stats.stygianBossTiers.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -677,7 +931,7 @@ private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         stats.stygianBossTiers.forEach { boss ->
                             Column(
@@ -685,63 +939,62 @@ private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
                                     .weight(1f)
                                     .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
                                     .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                    .padding(horizontal = 6.dp, vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     text = boss.label.uppercase(),
                                     color = PrydwenColors.TextMuted,
-                                    fontSize = 9.sp,
+                                    fontSize = 8.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(5.dp))
                                 TierBadge(tier = boss.value)
                             }
                         }
                     }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
-                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("OVERALL", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        TierBadge(tier = stats.overallTier)
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
-                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("STYGIAN ONSLAUGHT", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        TierBadge(tier = stats.stygianTier)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                                .padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("OVERALL", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TierBadge(tier = stats.overallTier)
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                .border(1.dp, PrydwenColors.Border, RoundedCornerShape(4.dp))
+                                .padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("STYGIAN ONSLAUGHT", color = PrydwenColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TierBadge(tier = stats.stygianTier)
+                        }
                     }
                 }
-            }
-            if (stats.roleSummary.isNotBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(stats.roleSummary, color = PrydwenColors.TextSecondary, fontSize = 12.sp)
+                if (stats.roleSummary.isNotBlank()) {
+                    Text(stats.roleSummary, color = PrydwenColors.TextSecondary, fontSize = 12.sp)
+                }
             }
         }
 
         if (stats.statBars.isNotEmpty()) {
             SectionCard(title = "Performance & Stat Breakdown", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     stats.statBars.forEach { bar ->
                         StatBarRow(bar.label, bar.value, bar.ratio, accent)
                     }
@@ -750,8 +1003,8 @@ private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
         }
 
         if (stats.benchmarkTargets.isNotEmpty()) {
-            SectionCard(title = "Build Benchmarks", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionCard(title = "Endgame Stat Benchmarks", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     stats.benchmarkTargets.forEach { target ->
                         StatBarRow(target.label, target.value, target.ratio, PrydwenColors.Accent)
                     }
@@ -759,9 +1012,28 @@ private fun StatisticsTab(detail: CharacterDetail, accent: Color) {
             }
         }
 
+        stats.extraTables.forEach { table ->
+            SectionCard(title = table.title, accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    table.rows.forEach { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(PrydwenColors.SlateElevated, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 9.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(row.label, color = PrydwenColors.TextSecondary, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
+                            Text(row.value, color = PrydwenColors.TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+
         if (stats.endgameNotes.isNotEmpty()) {
             SectionCard(title = "Endgame Notes", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     stats.endgameNotes.forEach { note ->
                         Text("• $note", color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
                     }
@@ -778,62 +1050,58 @@ private fun TeamsTab(
     onTeammateClick: (String) -> Unit
 ) {
     val teamsData = detail.teams
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (teamsData.overview.isNotBlank()) {
             SectionCard(title = "Team Building Overview", accent = accent) {
-                Text(teamsData.overview, color = PrydwenColors.TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(teamsData.overview, color = PrydwenColors.TextSecondary, fontSize = 12.5.sp, lineHeight = 18.sp)
             }
         }
 
         teamsData.teams.forEach { comp ->
             SectionCard(title = comp.title, accent = accent) {
-                if (comp.archetype.isNotBlank() || comp.description.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column {
+                    if (comp.archetype.isNotBlank() || comp.description.isNotBlank()) {
                         if (comp.archetype.isNotBlank()) {
                             SmallPill(
                                 text = comp.archetype,
-                                backgroundColor = accent.copy(alpha = 0.18f),
+                                backgroundColor = PrydwenColors.ObsidianBg,
                                 contentColor = accent,
                                 borderColor = accent.copy(alpha = 0.45f)
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                        if (comp.description.isNotBlank()) {
+                            Text(comp.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 16.5.sp)
+                            Spacer(modifier = Modifier.height(10.dp))
                         }
                     }
-                    if (comp.description.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(comp.description, color = PrydwenColors.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    comp.members.chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            pair.forEach { member ->
-                                val memberAccent = PrydwenColors.elementColor(member.element)
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable(enabled = member.slug != detail.slug) {
-                                            onTeammateClick(member.slug)
-                                        },
-                                    color = PrydwenColors.SlateElevated,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, memberAccent.copy(alpha = 0.4f))
-                                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        comp.members.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                pair.forEach { member ->
+                                    val memberAccent = PrydwenColors.elementColor(member.element)
                                     Row(
-                                        modifier = Modifier.padding(8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(PrydwenColors.SlateElevated)
+                                            .border(1.dp, PrydwenColors.Border, RoundedCornerShape(5.dp))
+                                            .clickable(enabled = member.slug != detail.slug) {
+                                                onTeammateClick(member.slug)
+                                            }
+                                            .padding(7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         CharacterAvatar(
                                             name = member.name,
                                             element = member.element,
-                                            imageUrl = "",
+                                            imageUrl = member.imageUrl,
                                             rarity = 5,
-                                            size = 36.dp
+                                            size = 42.dp
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Column(modifier = Modifier.weight(1f)) {
@@ -848,7 +1116,7 @@ private fun TeamsTab(
                                             if (member.role.isNotBlank()) {
                                                 Text(
                                                     text = member.role,
-                                                    color = PrydwenColors.TextMuted,
+                                                    color = if (PrydwenColors.isKnownElement(member.element)) memberAccent else PrydwenColors.TextMuted,
                                                     fontSize = 10.sp,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -857,8 +1125,8 @@ private fun TeamsTab(
                                         }
                                     }
                                 }
+                                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                             }
-                            if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -866,50 +1134,47 @@ private fun TeamsTab(
         }
 
         if (teamsData.synergies.isNotEmpty()) {
-            SectionCard(title = "Key Synergies (Tap to open)", accent = accent) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionCard(title = "Key Synergies", accent = accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     teamsData.synergies.forEach { syn ->
                         val synAccent = PrydwenColors.elementColor(syn.element)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(PrydwenColors.SlateElevated)
+                                .border(1.dp, PrydwenColors.Hairline, RoundedCornerShape(5.dp))
                                 .clickable { onTeammateClick(syn.slug) }
-                                .padding(10.dp),
+                                .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CharacterAvatar(
                                 name = syn.name,
                                 element = syn.element,
-                                imageUrl = "",
-                                size = 38.dp
+                                imageUrl = syn.imageUrl,
+                                size = 40.dp
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         text = syn.name,
                                         color = PrydwenColors.TextPrimary,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp
+                                        fontSize = 12.5.sp
                                     )
-                                    if (syn.element != "Unknown") {
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        SmallPill(
-                                            text = syn.element,
-                                            backgroundColor = synAccent.copy(alpha = 0.16f),
-                                            contentColor = synAccent,
-                                            borderColor = synAccent.copy(alpha = 0.45f)
-                                        )
+                                    if (PrydwenColors.isKnownElement(syn.element)) {
+                                        ElementIconBadge(syn.element, size = 13.dp, withBackdrop = false)
+                                        Text(syn.element, color = synAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                                 if (syn.note.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = syn.note,
                                         color = PrydwenColors.TextSecondary,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 15.5.sp
                                     )
                                 }
                             }
@@ -927,7 +1192,7 @@ private fun TeamsTab(
                     Text(
                         "Sync this character from Prydwen to cache clickable team compositions and synergy notes offline.",
                         color = PrydwenColors.TextSecondary,
-                        fontSize = 13.sp
+                        fontSize = 12.5.sp
                     )
                 }
             }
@@ -941,28 +1206,32 @@ private fun SyncPromptCard(
     onSyncClick: () -> Unit,
     onOpenBrowser: () -> Unit
 ) {
-    SectionCard(title = "Full Guide Not Cached", accent = PrydwenColors.Warning) {
-        Text(
-            text = "Sync $name from Prydwen to populate Profile stats, Review combos, Build rankings, Statistics, and clickable Team & Synergies offline.",
-            color = PrydwenColors.TextSecondary,
-            fontSize = 12.sp,
-            lineHeight = 18.sp
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onSyncClick,
-                colors = ButtonDefaults.buttonColors(containerColor = PrydwenColors.Accent)
-            ) {
-                Text("Sync Now", color = Color(0xFF0A1020), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
-            OutlinedButton(
-                onClick = onOpenBrowser,
-                border = BorderStroke(1.dp, PrydwenColors.Border)
-            ) {
-                Icon(Icons.Rounded.Public, null, tint = PrydwenColors.TextPrimary, modifier = Modifier.size(15.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Browser View", color = PrydwenColors.TextPrimary, fontSize = 12.sp)
+    SectionCard(title = "Sync Full Guide", accent = PrydwenColors.Warning) {
+        Column {
+            Text(
+                text = "Sync $name from Prydwen to cache ascension/talent materials, skills, constellations, weapon icons, statistics, and all team compositions offline.",
+                color = PrydwenColors.TextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onSyncClick,
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrydwenColors.Accent)
+                ) {
+                    Text("Sync Now", color = PrydwenColors.ObsidianBg, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onOpenBrowser,
+                    shape = RoundedCornerShape(5.dp),
+                    border = BorderStroke(1.dp, PrydwenColors.Border)
+                ) {
+                    Icon(Icons.Rounded.Public, null, tint = PrydwenColors.TextPrimary, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Browser View", color = PrydwenColors.TextPrimary, fontSize = 12.sp)
+                }
             }
         }
     }

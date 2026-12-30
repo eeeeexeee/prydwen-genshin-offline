@@ -169,6 +169,52 @@ class PrydwenRepository(
         return dao.observeCharacter(slug).map { it?.toDomain() }
     }
 
+    suspend fun getCacheStats(): Pair<Int, Int> = withContext(Dispatchers.IO) {
+        dao.countTierEntries() to dao.countCharacters()
+    }
+
+    suspend fun clearSyncedCharacterGuides() = withContext(Dispatchers.IO) {
+        dao.clearSyncedCharacters()
+    }
+
+    private suspend fun enrichCharacterWithRoomImages(detail: CharacterDetail): CharacterDetail {
+        val lookupEntries = dao.getEntriesWithImages()
+        val imgBySlug = lookupEntries.associate { it.slug to it.imageUrl }
+        val elemBySlug = lookupEntries.associate { it.slug to it.element }
+        val updatedTeams = detail.teams.teams.map { comp ->
+            comp.copy(
+                members = comp.members.map { m ->
+                    val fallbackImg = imgBySlug[m.slug].orEmpty()
+                    val fallbackElem = elemBySlug[m.slug].orEmpty()
+                    m.copy(
+                        imageUrl = m.imageUrl.ifBlank { fallbackImg },
+                        element = if (m.element.equals("Unknown", ignoreCase = true) && fallbackElem.isNotBlank()) {
+                            fallbackElem
+                        } else {
+                            m.element
+                        }
+                    )
+                }
+            )
+        }
+        val updatedSynergies = detail.teams.synergies.map { s ->
+            val fallbackImg = imgBySlug[s.slug].orEmpty()
+            val fallbackElem = elemBySlug[s.slug].orEmpty()
+            s.copy(
+                imageUrl = s.imageUrl.ifBlank { fallbackImg },
+                element = if (s.element.equals("Unknown", ignoreCase = true) && fallbackElem.isNotBlank()) {
+                    fallbackElem
+                } else {
+                    s.element
+                }
+            )
+        }
+        return detail.copy(
+            imageUrl = detail.imageUrl.ifBlank { imgBySlug[detail.slug].orEmpty() },
+            teams = detail.teams.copy(teams = updatedTeams, synergies = updatedSynergies)
+        )
+    }
+
     suspend fun getOrCreateStubCharacter(slug: String): CharacterDetail = withContext(Dispatchers.IO) {
         val entries = dao.getTierEntriesForSlug(slug).map { it.toDomain().enrichWithSeedMeta() }
         val stygianBossTiers = entries
@@ -183,7 +229,7 @@ class PrydwenRepository(
             }
 
         dao.getCharacter(slug)?.toDomain()?.let { cached ->
-            return@withContext if (stygianBossTiers.isNotEmpty()) {
+            val withTiers = if (stygianBossTiers.isNotEmpty()) {
                 cached.copy(
                     statistics = cached.statistics.copy(
                         stygianBossTiers = stygianBossTiers,
@@ -193,6 +239,7 @@ class PrydwenRepository(
             } else {
                 cached
             }
+            return@withContext enrichCharacterWithRoomImages(withTiers)
         }
 
         val first = entries.firstOrNull()

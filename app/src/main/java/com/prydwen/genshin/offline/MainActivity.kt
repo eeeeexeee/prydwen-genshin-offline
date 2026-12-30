@@ -7,8 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -20,26 +22,31 @@ import androidx.navigation.navArgument
 import com.prydwen.genshin.offline.data.model.TierListMode
 import com.prydwen.genshin.offline.ui.screens.BrowserSyncScreen
 import com.prydwen.genshin.offline.ui.screens.CharacterDetailScreen
+import com.prydwen.genshin.offline.ui.screens.SettingsScreen
 import com.prydwen.genshin.offline.ui.screens.TierListScreen
 import com.prydwen.genshin.offline.ui.theme.PrydwenGenshinTheme
 import com.prydwen.genshin.offline.ui.viewmodel.CharacterDetailViewModel
 import com.prydwen.genshin.offline.ui.viewmodel.TierListViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val repository = (application as PrydwenApplication).repository
+        val app = application as PrydwenApplication
+        val repository = app.repository
+        val preferences = app.preferences
 
         setContent {
             PrydwenGenshinTheme {
                 val navController = rememberNavController()
+                val settings by preferences.settings.collectAsStateWithLifecycle()
 
                 NavHost(navController = navController, startDestination = "tier_list") {
                     composable("tier_list") { backStackEntry ->
                         val vm: TierListViewModel = viewModel(
-                            factory = TierListViewModel.Factory(repository)
+                            factory = TierListViewModel.Factory(repository, settings.defaultTab)
                         )
                         val state by vm.uiState.collectAsStateWithLifecycle()
 
@@ -56,6 +63,7 @@ class MainActivity : ComponentActivity() {
 
                         TierListScreen(
                             state = state,
+                            settings = settings,
                             onSelectMode = vm::selectMode,
                             onSelectBoss = vm::selectBoss,
                             onSearchChange = vm::updateSearch,
@@ -63,6 +71,7 @@ class MainActivity : ComponentActivity() {
                             onToggleRarity = vm::toggleRarity,
                             onResetFilters = vm::resetFilters,
                             onSyncClick = vm::syncCurrentMode,
+                            onSettingsClick = { navController.navigate("settings") },
                             onDismissBanner = vm::clearBanner,
                             onCharacterClick = { slug ->
                                 navController.navigate("character/${Uri.encode(slug)}")
@@ -75,6 +84,35 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                             onDismissVerification = vm::dismissVerificationPrompt
+                        )
+                    }
+
+                    composable("settings") {
+                        var tierCount by remember { mutableIntStateOf(0) }
+                        var charCount by remember { mutableIntStateOf(0) }
+                        val scope = rememberCoroutineScope()
+
+                        LaunchedEffect(Unit) {
+                            val (t, c) = repository.getCacheStats()
+                            tierCount = t
+                            charCount = c
+                        }
+
+                        SettingsScreen(
+                            settings = settings,
+                            tierEntryCount = tierCount,
+                            characterGuideCount = charCount,
+                            onUpdateSettings = { transform -> preferences.update(transform) },
+                            onResetSettings = { preferences.resetDefaults() },
+                            onClearCharacterCache = {
+                                scope.launch {
+                                    repository.clearSyncedCharacterGuides()
+                                    val (t, c) = repository.getCacheStats()
+                                    tierCount = t
+                                    charCount = c
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -133,7 +171,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val tierVm: TierListViewModel = viewModel(
                                 viewModelStoreOwner = tierEntry,
-                                factory = TierListViewModel.Factory(repository)
+                                factory = TierListViewModel.Factory(repository, settings.defaultTab)
                             )
                             val tierState by tierVm.uiState.collectAsStateWithLifecycle()
                             var toast by remember { mutableStateOf<String?>(null) }
